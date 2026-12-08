@@ -62,7 +62,7 @@ class BookingDraftController extends Notifier<BookingDraft> {
       state = state.copyWith(vehicleType: type, fare: fare);
 
   /// Creates the booking for [customerId] from the current draft.
-  Future<Result<Booking>> confirm(String customerId) {
+  Future<Result<Booking>> confirm(String customerId, {String? couponCode}) {
     final draft = state;
     final vehicle = draft.selectedVehicle;
     return ref
@@ -75,6 +75,7 @@ class BookingDraftController extends Notifier<BookingDraft> {
           pickup: draft.pickup!,
           drop: draft.drop!,
           fare: draft.fare!,
+          couponCode: couponCode,
         );
   }
 

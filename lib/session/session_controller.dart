@@ -1,7 +1,10 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:core/core.dart';
+import 'package:customer_app/services/firebase_notification_service.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:repositories/repositories.dart';
 import 'package:shared_models/shared_models.dart';
 import 'package:storage/storage.dart';
 
@@ -72,6 +75,7 @@ class SessionController extends Notifier<SessionState> {
       try {
         final user = AppUser.fromJson(jsonDecode(raw) as Map<String, dynamic>);
         state = SessionState(status: SessionStatus.authenticated, user: user);
+        unawaited(FirebaseNotificationService.syncToken(ref.read(notificationRepositoryProvider)));
       } catch (_) {
         await signOut();
       }
@@ -92,6 +96,7 @@ class SessionController extends Notifier<SessionState> {
       await _store.write(_refreshKey, refreshToken);
     }
     state = SessionState(status: SessionStatus.authenticated, user: user);
+    unawaited(FirebaseNotificationService.syncToken(ref.read(notificationRepositoryProvider)));
   }
 
   Future<void> updateUser(AppUser user) async {

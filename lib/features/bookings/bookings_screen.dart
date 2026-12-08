@@ -94,7 +94,7 @@ class _BookingsScreenState extends ConsumerState<BookingsScreen> {
                         _FilterChip(
                           label: 'Active ($activeCount)',
                           isSelected: _selectedFilter == 'ACTIVE',
-                          countBadgeColor: activeCount > 0 ? Colors.green : null,
+                          countBadgeColor: activeCount > 0 ? RaftarColors.primary : null,
                           onTap: () => setState(() => _selectedFilter = 'ACTIVE'),
                         ),
                         const SizedBox(width: RaftarSpacing.xs),
@@ -108,7 +108,7 @@ class _BookingsScreenState extends ConsumerState<BookingsScreen> {
                         _FilterChip(
                           label: 'Cancelled ($cancelledCount)',
                           isSelected: _selectedFilter == 'CANCELLED',
-                          countBadgeColor: cancelledCount > 0 ? Colors.red.shade400 : null,
+                          countBadgeColor: cancelledCount > 0 ? RaftarColors.error : null,
                           onTap: () =>
                               setState(() => _selectedFilter = 'CANCELLED'),
                         ),
@@ -119,7 +119,7 @@ class _BookingsScreenState extends ConsumerState<BookingsScreen> {
                 orElse: () => const SizedBox.shrink(),
               ),
             ),
-            const Divider(height: 1, color: RaftarColors.border),
+            Divider(height: 1, color: RaftarColors.border),
 
             // Content List
             Expanded(
@@ -160,10 +160,10 @@ class _BookingsScreenState extends ConsumerState<BookingsScreen> {
                                 : _selectedFilter == 'COMPLETED'
                                     ? 'No completed trips yet'
                                     : 'No trips match this filter',
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 16,
                               fontWeight: FontWeight.bold,
-                              color: RaftarColors.navy,
+                              color: RaftarColors.textPrimary,
                             ),
                           ),
                         ),
@@ -173,7 +173,7 @@ class _BookingsScreenState extends ConsumerState<BookingsScreen> {
                             _selectedFilter == 'ACTIVE'
                                 ? 'Need to move goods? Book a delivery now.'
                                 : 'Your trip history will appear here.',
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 13,
                               color: RaftarColors.textSecondary,
                             ),
@@ -187,7 +187,7 @@ class _BookingsScreenState extends ConsumerState<BookingsScreen> {
                               label: const Text('Book a Delivery'),
                               style: ElevatedButton.styleFrom(
                                 backgroundColor: RaftarColors.primary,
-                                foregroundColor: RaftarColors.navy,
+                                foregroundColor: RaftarColors.white,
                                 padding: const EdgeInsets.symmetric(
                                   horizontal: 24,
                                   vertical: 12,
@@ -252,7 +252,7 @@ class _FilterChip extends StatelessWidget {
           color: isSelected ? RaftarColors.navy : RaftarColors.surfaceMuted,
           borderRadius: BorderRadius.circular(20),
           border: Border.all(
-            color: isSelected ? RaftarColors.navy : RaftarColors.border,
+            color: isSelected ? RaftarColors.white : RaftarColors.border,
             width: 1,
           ),
         ),
@@ -300,7 +300,8 @@ class _BookingCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final shortId = booking.id.length > 8 ? booking.id.substring(0, 8).toUpperCase() : booking.id.toUpperCase();
+    final shortId = booking.bookingNumber ??
+        (booking.id.length > 8 ? booking.id.substring(0, 8).toUpperCase() : booking.id.toUpperCase());
 
     return Card(
       elevation: 0,
@@ -335,7 +336,7 @@ class _BookingCard extends StatelessWidget {
                     ),
                     child: Icon(
                       Icons.local_shipping_rounded,
-                      color: _isActive ? RaftarColors.primary : RaftarColors.navy,
+                      color: _isActive ? RaftarColors.primary : RaftarColors.textPrimary,
                       size: 20,
                     ),
                   ),
@@ -351,8 +352,8 @@ class _BookingCard extends StatelessWidget {
                               ),
                         ),
                         Text(
-                          'ID: #$shortId',
-                          style: const TextStyle(
+                          'Order $shortId',
+                          style: TextStyle(
                             fontSize: 11,
                             color: RaftarColors.textTertiary,
                           ),
@@ -367,7 +368,7 @@ class _BookingCard extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: RaftarSpacing.md),
-              const Divider(height: 1, color: RaftarColors.border),
+              Divider(height: 1, color: RaftarColors.border),
               const SizedBox(height: RaftarSpacing.md),
 
               // Route: Pickup & Drop Points
@@ -376,13 +377,13 @@ class _BookingCard extends StatelessWidget {
                 children: [
                   Column(
                     children: [
-                      const Icon(Icons.circle, color: Colors.blue, size: 10),
+                      const Icon(Icons.circle, color: RaftarColors.primary, size: 10),
                       Container(
                         width: 1.5,
                         height: 28,
-                        color: Colors.grey.shade300,
+                        color: RaftarColors.border,
                       ),
-                      const Icon(Icons.location_on, color: Colors.red, size: 14),
+                      const Icon(Icons.location_on, color: RaftarColors.error, size: 14),
                     ],
                   ),
                   const SizedBox(width: RaftarSpacing.md),
@@ -392,7 +393,7 @@ class _BookingCard extends StatelessWidget {
                       children: [
                         Text(
                           booking.pickup.title,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.w600,
                             color: RaftarColors.textPrimary,
@@ -402,7 +403,7 @@ class _BookingCard extends StatelessWidget {
                         ),
                         Text(
                           booking.pickup.formattedAddress,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 11,
                             color: RaftarColors.textSecondary,
                           ),
@@ -412,7 +413,7 @@ class _BookingCard extends StatelessWidget {
                         const SizedBox(height: 10),
                         Text(
                           booking.drop.title,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.w600,
                             color: RaftarColors.textPrimary,
@@ -422,7 +423,7 @@ class _BookingCard extends StatelessWidget {
                         ),
                         Text(
                           booking.drop.formattedAddress,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 11,
                             color: RaftarColors.textSecondary,
                           ),
@@ -435,7 +436,7 @@ class _BookingCard extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: RaftarSpacing.md),
-              const Divider(height: 1, color: RaftarColors.border),
+              Divider(height: 1, color: RaftarColors.border),
               const SizedBox(height: RaftarSpacing.sm),
 
               // Footer: Fare & Action Button
@@ -445,7 +446,7 @@ class _BookingCard extends StatelessWidget {
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
+                      Text(
                         'Total Fare',
                         style: TextStyle(
                           fontSize: 10,
@@ -454,11 +455,11 @@ class _BookingCard extends StatelessWidget {
                         ),
                       ),
                       Text(
-                        '₹${booking.fare.total.toStringAsFixed(0)}',
-                        style: const TextStyle(
+                        '₹${booking.fare.payable.toStringAsFixed(0)}',
+                        style: TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.bold,
-                          color: RaftarColors.navy,
+                          color: RaftarColors.textPrimary,
                         ),
                       ),
                     ],
@@ -482,7 +483,7 @@ class _BookingCard extends StatelessWidget {
                           ),
                           style: ElevatedButton.styleFrom(
                             backgroundColor: RaftarColors.primary,
-                            foregroundColor: RaftarColors.navy,
+                            foregroundColor: RaftarColors.white,
                             padding: const EdgeInsets.symmetric(
                               horizontal: 14,
                               vertical: 8,

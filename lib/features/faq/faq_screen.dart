@@ -168,6 +168,8 @@ class _FaqScreenState extends State<FaqScreen> {
         title: const Text('FAQs & Guidelines'),
         elevation: 0,
         backgroundColor: RaftarColors.navy,
+        titleTextStyle: RaftarTheme.navyTitleStyle,
+        systemOverlayStyle: RaftarTheme.navyOverlayStyle,
         foregroundColor: RaftarColors.white,
       ),
       body: Column(
@@ -244,13 +246,13 @@ class _FaqScreenState extends State<FaqScreen> {
                       selected: isSelected,
                       label: Text(cat),
                       labelStyle: TextStyle(
-                        color: isSelected ? Colors.white : RaftarColors.navy,
+                        color: isSelected ? RaftarColors.textPrimary : RaftarColors.textPrimary,
                         fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
                         fontSize: 12,
                       ),
                       selectedColor: RaftarColors.primary,
                       backgroundColor: RaftarColors.surfaceMuted,
-                      checkmarkColor: Colors.white,
+                      checkmarkColor: RaftarColors.textPrimary,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(RaftarRadii.pill),
                         side: BorderSide(
@@ -276,14 +278,14 @@ class _FaqScreenState extends State<FaqScreen> {
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          Icon(Icons.search_off_rounded, size: 64, color: Colors.grey.shade400),
+                          Icon(Icons.search_off_rounded, size: 64, color: RaftarColors.textSecondary),
                           const SizedBox(height: RaftarSpacing.md),
                           Text(
                             'No answers found for "$_searchQuery"',
                             style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
                           ),
                           const SizedBox(height: RaftarSpacing.xs),
-                          const Text(
+                          Text(
                             'Try different keywords or chat with our live support executive.',
                             textAlign: TextAlign.center,
                             style: TextStyle(color: RaftarColors.textSecondary, fontSize: 13),
@@ -316,7 +318,7 @@ class _FaqScreenState extends State<FaqScreen> {
                         elevation: 0,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(RaftarRadii.lg),
-                          side: const BorderSide(color: RaftarColors.border),
+                          side: BorderSide(color: RaftarColors.border),
                         ),
                         color: RaftarColors.surface,
                         child: Theme(
@@ -340,17 +342,17 @@ class _FaqScreenState extends State<FaqScreen> {
                             ),
                             title: Text(
                               item.question,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontWeight: FontWeight.w600,
                                 fontSize: 14,
-                                color: RaftarColors.navy,
+                                color: RaftarColors.textPrimary,
                               ),
                             ),
                             subtitle: Padding(
                               padding: const EdgeInsets.only(top: 4),
                               child: Text(
                                 item.category,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 11,
                                   color: RaftarColors.textSecondary,
                                   fontWeight: FontWeight.w500,
@@ -374,10 +376,10 @@ class _FaqScreenState extends State<FaqScreen> {
                                   ),
                                   child: Text(
                                     item.answer,
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontSize: 13,
                                       height: 1.5,
-                                      color: RaftarColors.navy,
+                                      color: RaftarColors.textPrimary,
                                     ),
                                   ),
                                 ),
@@ -411,7 +413,7 @@ class _FaqScreenState extends State<FaqScreen> {
                     width: 44,
                     height: 44,
                     decoration: BoxDecoration(
-                      color: RaftarColors.accent.withValues(alpha: 0.2),
+                      color: RaftarColors.primary.withValues(alpha: 0.2),
                       shape: BoxShape.circle,
                     ),
                     child: const Icon(Icons.support_agent_rounded, color: RaftarColors.primary, size: 24),
@@ -421,10 +423,10 @@ class _FaqScreenState extends State<FaqScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       mainAxisSize: MainAxisSize.min,
-                      children: const [
+                      children: [
                         Text(
                           'Still have questions?',
-                          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: RaftarColors.navy),
+                          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: RaftarColors.textPrimary),
                         ),
                         Text(
                           'Chat live with a support executive',

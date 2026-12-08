@@ -34,7 +34,7 @@ class AuthPage extends StatelessWidget {
           children: [
             const SizedBox(height: RaftarSpacing.lg),
             const Center(
-              child: RaftarLogo(height: 52, onNavyPanel: false),
+              child: RaftarLogo(height: 52),
             ),
             const SizedBox(height: RaftarSpacing.xxl),
             Center(
@@ -42,7 +42,7 @@ class AuthPage extends StatelessWidget {
                 title,
                 style: Theme.of(context).textTheme.headlineMedium?.copyWith(
                       fontWeight: FontWeight.w800,
-                      color: RaftarColors.navy,
+                      color: RaftarColors.textPrimary,
                       fontSize: 26,
                     ),
                 textAlign: TextAlign.center,

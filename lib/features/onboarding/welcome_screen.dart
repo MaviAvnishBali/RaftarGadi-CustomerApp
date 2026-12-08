@@ -76,7 +76,7 @@ class _CustomerWelcomeScreenState extends State<CustomerWelcomeScreen> {
     final isLastPage = _currentPage == _slides.length - 1;
 
     return Scaffold(
-      backgroundColor: RaftarColors.white,
+      backgroundColor: RaftarColors.surface,
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: RaftarSpacing.xl),
@@ -88,10 +88,7 @@ class _CustomerWelcomeScreenState extends State<CustomerWelcomeScreen> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const RaftarLogo(
-                    height: 38,
-                    onNavyPanel: false,
-                  ),
+                  const RaftarLogo(height: 32),
                   if (!isLastPage)
                     TextButton(
                       onPressed: _onSkip,
@@ -100,7 +97,7 @@ class _CustomerWelcomeScreenState extends State<CustomerWelcomeScreen> {
                         minimumSize: Size.zero,
                         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                       ),
-                      child: const Text(
+                      child: Text(
                         'Skip',
                         style: TextStyle(
                           color: RaftarColors.textSecondary,
@@ -140,7 +137,7 @@ class _CustomerWelcomeScreenState extends State<CustomerWelcomeScreen> {
                           style: Theme.of(context).textTheme.headlineMedium?.copyWith(
                                 fontSize: 28,
                                 fontWeight: FontWeight.w800,
-                                color: RaftarColors.navy,
+                                color: RaftarColors.textPrimary,
                                 height: 1.2,
                               ),
                         ),
@@ -184,7 +181,7 @@ class _CustomerWelcomeScreenState extends State<CustomerWelcomeScreen> {
                       width: isActive ? 24 : 8,
                       height: 8,
                       decoration: BoxDecoration(
-                        color: isActive ? RaftarColors.green : RaftarColors.borderStrong,
+                        color: isActive ? RaftarColors.primary : RaftarColors.borderStrong,
                         borderRadius: BorderRadius.circular(4),
                       ),
                     ),
@@ -207,7 +204,7 @@ class _CustomerWelcomeScreenState extends State<CustomerWelcomeScreen> {
                 onPressed: _onSkip,
                 child: Text(
                   isLastPage ? 'Already have an account? Log In' : 'Skip',
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: RaftarColors.textSecondary,
                     fontWeight: FontWeight.w600,
                     fontSize: 14,
@@ -247,7 +244,7 @@ class _RaftarTrackingWelcomeArt extends StatelessWidget {
                 shape: BoxShape.circle,
                 gradient: RadialGradient(
                   colors: [
-                    RaftarColors.green.withValues(alpha: 0.16),
+                    RaftarColors.primary.withValues(alpha: 0.16),
                     RaftarColors.primaryContainer.withValues(alpha: 0.05),
                   ],
                 ),
@@ -263,7 +260,7 @@ class _RaftarTrackingWelcomeArt extends StatelessWidget {
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 border: Border.all(
-                  color: RaftarColors.green.withValues(alpha: 0.25),
+                  color: RaftarColors.primary.withValues(alpha: 0.25),
                   width: 1.5,
                 ),
               ),
@@ -278,7 +275,7 @@ class _RaftarTrackingWelcomeArt extends StatelessWidget {
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 border: Border.all(
-                  color: RaftarColors.green.withValues(alpha: 0.4),
+                  color: RaftarColors.primary.withValues(alpha: 0.4),
                   width: 1.5,
                 ),
               ),
@@ -315,7 +312,7 @@ class _RaftarTrackingWelcomeArt extends StatelessWidget {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: RaftarColors.surface,
                 borderRadius: BorderRadius.circular(20),
                 boxShadow: [
                   BoxShadow(
@@ -332,55 +329,17 @@ class _RaftarTrackingWelcomeArt extends StatelessWidget {
                     width: 8,
                     height: 8,
                     decoration: const BoxDecoration(
-                      color: RaftarColors.green,
+                      color: RaftarColors.primary,
                       shape: BoxShape.circle,
                     ),
                   ),
                   const SizedBox(width: 6),
-                  const Text(
+                  Text(
                     'Live GPS Tracking',
                     style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w700,
-                      color: RaftarColors.navy,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          // Floating ETA pill badge (top left)
-          Positioned(
-            top: 45,
-            left: 20,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-              decoration: BoxDecoration(
-                color: RaftarColors.navy,
-                borderRadius: BorderRadius.circular(20),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.15),
-                    blurRadius: 10,
-                    offset: const Offset(0, 4),
-                  ),
-                ],
-              ),
-              child: const Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    Icons.navigation_rounded,
-                    color: RaftarColors.green,
-                    size: 14,
-                  ),
-                  SizedBox(width: 6),
-                  Text(
-                    'ETA: 12 min',
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
-                      color: Colors.white,
+                      color: RaftarColors.textPrimary,
                     ),
                   ),
                 ],
@@ -397,7 +356,7 @@ class _RaftarTrackingWelcomeArt extends StatelessWidget {
       width: width,
       height: height,
       decoration: BoxDecoration(
-        color: const Color(0xFFE2E8F0).withValues(alpha: 0.7),
+        color: RaftarColors.borderLight.withValues(alpha: 0.7),
         borderRadius: const BorderRadius.vertical(top: Radius.circular(4)),
       ),
     );
@@ -441,14 +400,14 @@ class _RaftarSecurityWelcomeArt extends StatelessWidget {
               width: 76,
               height: 76,
               decoration: BoxDecoration(
-                color: RaftarColors.green.withValues(alpha: 0.12),
+                color: RaftarColors.primary.withValues(alpha: 0.12),
                 shape: BoxShape.circle,
               ),
               child: const Center(
                 child: Icon(
                   Icons.shield_rounded,
                   size: 46,
-                  color: RaftarColors.green,
+                  color: RaftarColors.primary,
                 ),
               ),
             ),
@@ -467,7 +426,7 @@ class _RaftarSecurityWelcomeArt extends StatelessWidget {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: RaftarColors.surface,
                 borderRadius: BorderRadius.circular(20),
                 boxShadow: [
                   BoxShadow(
@@ -477,12 +436,12 @@ class _RaftarSecurityWelcomeArt extends StatelessWidget {
                   ),
                 ],
               ),
-              child: const Row(
+              child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Icon(
                     Icons.verified_user_rounded,
-                    color: RaftarColors.green,
+                    color: RaftarColors.primary,
                     size: 16,
                   ),
                   SizedBox(width: 6),
@@ -491,7 +450,7 @@ class _RaftarSecurityWelcomeArt extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w700,
-                      color: RaftarColors.navy,
+                      color: RaftarColors.textPrimary,
                     ),
                   ),
                 ],
@@ -520,7 +479,7 @@ class _RaftarSecurityWelcomeArt extends StatelessWidget {
                 children: [
                   Icon(
                     Icons.currency_rupee_rounded,
-                    color: RaftarColors.green,
+                    color: RaftarColors.primary,
                     size: 15,
                   ),
                   SizedBox(width: 4),

@@ -1,9 +1,9 @@
 import 'package:core/core.dart';
 import 'package:customer_app/features/tracking/trip_tracking_screen.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:repositories/repositories.dart';
 
 class _FakeBookingRepo implements BookingRepository {
@@ -107,8 +107,8 @@ void main() {
 
     await tester.pumpAndSettle();
 
-    // 1. Strict Map Suppression Check: FlutterMap MUST NOT BE RENDERED
-    expect(find.byType(FlutterMap), findsNothing);
+    // 1. Strict Map Suppression Check: GoogleMap MUST NOT BE RENDERED
+    expect(find.byType(GoogleMap), findsNothing);
 
     // 2. Completed Delivery Summary MUST BE RENDERED
     expect(find.text('Delivered Successfully! 🎉'), findsOneWidget);
@@ -138,8 +138,8 @@ void main() {
 
     await tester.pumpAndSettle();
 
-    // Active trip MUST render FlutterMap
-    expect(find.byType(FlutterMap), findsOneWidget);
+    // Active trip MUST render GoogleMap
+    expect(find.byType(GoogleMap), findsOneWidget);
 
     // Must NOT show completed hero banner
     expect(find.text('Delivered Successfully! 🎉'), findsNothing);

@@ -1,5 +1,7 @@
 import 'package:customer_app/app/router/routes.dart';
 import 'package:customer_app/features/auth/auth_page.dart';
+import 'package:customer_app/services/google_auth_service.dart';
+import 'package:customer_app/session/session_controller.dart';
 import 'package:design_system/design_system.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -52,6 +54,27 @@ class _PhoneScreenState extends ConsumerState<PhoneScreen> {
     result.match(
       (failure) => setState(() => _error = failure.message),
       (_) => context.go('${Routes.otp}?phone=${Uri.encodeComponent(phone)}'),
+    );
+  }
+
+  Future<void> _signInWithGoogle() async {
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    final result = await GoogleAuthService.signIn(
+      authRepository: ref.read(authRepositoryProvider),
+      role: 'CUSTOMER',
+    );
+    if (!mounted) return;
+    setState(() => _busy = false);
+
+    await result.match(
+      (failure) async => setState(() => _error = failure.message),
+      (user) async {
+        await ref.read(sessionControllerProvider.notifier).signIn(user);
+        if (mounted) context.go(Routes.home);
+      },
     );
   }
 
@@ -118,14 +141,10 @@ class _PhoneScreenState extends ConsumerState<PhoneScreen> {
             const SizedBox(height: RaftarSpacing.lg),
             // Social Login Buttons
             OutlinedButton(
-              onPressed: () {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Google Sign-In is supported for partner accounts')),
-                );
-              },
+              onPressed: _busy ? null : _signInWithGoogle,
               style: OutlinedButton.styleFrom(
                 minimumSize: const Size.fromHeight(48),
-                side: const BorderSide(color: RaftarColors.border),
+                side: BorderSide(color: RaftarColors.border),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(RaftarRadii.md)),
               ),
               child: Row(
@@ -135,7 +154,7 @@ class _PhoneScreenState extends ConsumerState<PhoneScreen> {
                     width: 20,
                     height: 20,
                     decoration: const BoxDecoration(
-                      color: Colors.red,
+                      color: RaftarColors.error,
                       shape: BoxShape.circle,
                     ),
                     child: const Center(
@@ -143,7 +162,7 @@ class _PhoneScreenState extends ConsumerState<PhoneScreen> {
                     ),
                   ),
                   const SizedBox(width: 10),
-                  const Text(
+                  Text(
                     'Continue with Google',
                     style: TextStyle(
                       color: RaftarColors.textPrimary,
@@ -163,13 +182,13 @@ class _PhoneScreenState extends ConsumerState<PhoneScreen> {
               },
               style: OutlinedButton.styleFrom(
                 minimumSize: const Size.fromHeight(48),
-                side: const BorderSide(color: RaftarColors.border),
+                side: BorderSide(color: RaftarColors.border),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(RaftarRadii.md)),
               ),
-              child: const Row(
+              child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(Icons.apple, color: RaftarColors.navy, size: 22),
+                  Icon(Icons.apple, color: RaftarColors.textPrimary, size: 22),
                   SizedBox(width: 10),
                   Text(
                     'Continue with Apple',
@@ -188,7 +207,7 @@ class _PhoneScreenState extends ConsumerState<PhoneScreen> {
               alignment: WrapAlignment.center,
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
-                const Text(
+                Text(
                   "Don't have an account? ",
                   style: TextStyle(color: RaftarColors.textSecondary, fontSize: 14),
                 ),
@@ -197,7 +216,7 @@ class _PhoneScreenState extends ConsumerState<PhoneScreen> {
                   child: const Text(
                     'Sign Up',
                     style: TextStyle(
-                      color: RaftarColors.green,
+                      color: RaftarColors.primary,
                       fontWeight: FontWeight.w800,
                       fontSize: 14,
                     ),
@@ -208,7 +227,7 @@ class _PhoneScreenState extends ConsumerState<PhoneScreen> {
             Center(
               child: TextButton(
                 onPressed: () => context.go(Routes.register),
-                child: const Text(
+                child: Text(
                   'Create an account',
                   style: TextStyle(
                     color: RaftarColors.textSecondary,

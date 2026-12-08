@@ -173,6 +173,8 @@ class _SupportChatScreenState extends ConsumerState<SupportChatScreen> {
       backgroundColor: RaftarColors.surfaceMuted,
       appBar: AppBar(
         backgroundColor: RaftarColors.navy,
+        titleTextStyle: RaftarTheme.navyTitleStyle,
+        systemOverlayStyle: RaftarTheme.navyOverlayStyle,
         foregroundColor: RaftarColors.white,
         elevation: 1,
         titleSpacing: 0,
@@ -192,7 +194,7 @@ class _SupportChatScreenState extends ConsumerState<SupportChatScreen> {
                     width: 10,
                     height: 10,
                     decoration: BoxDecoration(
-                      color: Colors.greenAccent,
+                      color: RaftarColors.primary,
                       shape: BoxShape.circle,
                       border: Border.all(color: RaftarColors.navy, width: 2),
                     ),
@@ -223,28 +225,6 @@ class _SupportChatScreenState extends ConsumerState<SupportChatScreen> {
         ),
         actions: [
           IconButton(
-            icon: const Icon(Icons.phone_in_talk_rounded, color: Colors.greenAccent),
-            tooltip: 'Call Support Helpline (1800-200-7238)',
-            onPressed: () {
-              showDialog(
-                context: context,
-                builder: (ctx) => AlertDialog(
-                  title: const Text('Raftar Helpline'),
-                  content: const Text(
-                    'Call our toll-free 24x7 customer support helpline at:\n\n1800-200-7238 (Toll Free)',
-                    style: TextStyle(fontSize: 14),
-                  ),
-                  actions: [
-                    TextButton(
-                      onPressed: () => Navigator.of(ctx).pop(),
-                      child: const Text('Close'),
-                    ),
-                  ],
-                ),
-              );
-            },
-          ),
-          IconButton(
             icon: const Icon(Icons.refresh_rounded),
             tooltip: 'Refresh',
             onPressed: () {
@@ -258,7 +238,7 @@ class _SupportChatScreenState extends ConsumerState<SupportChatScreen> {
         ],
       ),
       body: _isLoading
-          ? const Center(
+          ? Center(
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
@@ -278,22 +258,59 @@ class _SupportChatScreenState extends ConsumerState<SupportChatScreen> {
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        const Icon(Icons.error_outline_rounded, color: RaftarColors.error, size: 48),
-                        const SizedBox(height: RaftarSpacing.md),
-                        Text(
-                          _errorMessage!,
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(color: RaftarColors.navy, fontWeight: FontWeight.bold),
+                        Container(
+                          width: 84,
+                          height: 84,
+                          decoration: BoxDecoration(
+                            color: RaftarColors.primary.withValues(alpha: 0.12),
+                            shape: BoxShape.circle,
+                          ),
+                          child: const Icon(
+                            Icons.support_agent_rounded,
+                            color: RaftarColors.primary,
+                            size: 42,
+                          ),
                         ),
                         const SizedBox(height: RaftarSpacing.lg),
-                        ElevatedButton.icon(
-                          onPressed: _initSession,
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: RaftarColors.primary,
-                            foregroundColor: Colors.white,
+                        Text(
+                          'Unable to Connect to Support',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            color: RaftarColors.textPrimary,
+                            fontSize: 18,
+                            fontWeight: FontWeight.w800,
                           ),
-                          icon: const Icon(Icons.refresh),
-                          label: const Text('Retry Connection'),
+                        ),
+                        const SizedBox(height: RaftarSpacing.sm),
+                        Text(
+                          'Our support team is just a tap away. Please check your internet connection and try again.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            color: RaftarColors.textSecondary,
+                            fontSize: 14,
+                            height: 1.45,
+                          ),
+                        ),
+                        const SizedBox(height: RaftarSpacing.xl),
+                        SizedBox(
+                          width: 220,
+                          child: ElevatedButton.icon(
+                            onPressed: _initSession,
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: RaftarColors.primary,
+                              foregroundColor: RaftarColors.white,
+                              padding: const EdgeInsets.symmetric(vertical: 14),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(14),
+                              ),
+                              elevation: 0,
+                            ),
+                            icon: const Icon(Icons.refresh_rounded, size: 20),
+                            label: const Text(
+                              'Try Again',
+                              style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
+                            ),
+                          ),
                         ),
                       ],
                     ),
@@ -337,9 +354,9 @@ class _SupportChatScreenState extends ConsumerState<SupportChatScreen> {
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: RaftarSpacing.md, vertical: 8),
       decoration: BoxDecoration(
-        color: RaftarColors.accent.withValues(alpha: 0.15),
+        color: RaftarColors.primary.withValues(alpha: 0.15),
         border: Border(
-          bottom: BorderSide(color: RaftarColors.accent.withValues(alpha: 0.3)),
+          bottom: BorderSide(color: RaftarColors.primary.withValues(alpha: 0.3)),
         ),
       ),
       child: Row(
@@ -349,10 +366,10 @@ class _SupportChatScreenState extends ConsumerState<SupportChatScreen> {
           Expanded(
             child: Text(
               'Linked to Order #$displayId',
-              style: const TextStyle(
+              style: TextStyle(
                 fontWeight: FontWeight.bold,
                 fontSize: 12,
-                color: RaftarColors.navy,
+                color: RaftarColors.textPrimary,
               ),
             ),
           ),
@@ -379,12 +396,12 @@ class _SupportChatScreenState extends ConsumerState<SupportChatScreen> {
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: RaftarSpacing.md, vertical: RaftarSpacing.sm),
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: RaftarColors.surface,
             borderRadius: BorderRadius.circular(RaftarRadii.md),
             border: Border.all(color: RaftarColors.border),
           ),
           child: Column(
-            children: const [
+            children: [
               Icon(Icons.lock_outline_rounded, size: 16, color: RaftarColors.textSecondary),
               SizedBox(height: 4),
               Text(
@@ -407,12 +424,12 @@ class _SupportChatScreenState extends ConsumerState<SupportChatScreen> {
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
             decoration: BoxDecoration(
-              color: Colors.grey.shade200,
+              color: RaftarColors.border,
               borderRadius: BorderRadius.circular(RaftarRadii.pill),
             ),
             child: Text(
               msg.message,
-              style: TextStyle(color: Colors.grey.shade700, fontSize: 11, fontWeight: FontWeight.w500),
+              style: TextStyle(color: RaftarColors.textSecondary, fontSize: 11, fontWeight: FontWeight.w500),
             ),
           ),
         ),
@@ -444,7 +461,7 @@ class _SupportChatScreenState extends ConsumerState<SupportChatScreen> {
               ),
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
               decoration: BoxDecoration(
-                color: isCustomer ? RaftarColors.primary : Colors.white,
+                color: isCustomer ? RaftarColors.primary : RaftarColors.surface,
                 borderRadius: BorderRadius.only(
                   topLeft: const Radius.circular(RaftarRadii.lg),
                   topRight: const Radius.circular(RaftarRadii.lg),
@@ -481,7 +498,7 @@ class _SupportChatScreenState extends ConsumerState<SupportChatScreen> {
                     msg.message,
                     style: TextStyle(
                       fontSize: 14,
-                      color: isCustomer ? Colors.white : RaftarColors.navy,
+                      color: isCustomer ? Colors.white : RaftarColors.white,
                       height: 1.35,
                     ),
                   ),
@@ -501,7 +518,7 @@ class _SupportChatScreenState extends ConsumerState<SupportChatScreen> {
                         Icon(
                           msg.isRead ? Icons.done_all_rounded : Icons.check_rounded,
                           size: 13,
-                          color: msg.isRead ? Colors.lightBlueAccent : Colors.white70,
+                          color: msg.isRead ? RaftarColors.primary : Colors.white70,
                         ),
                       ],
                     ],
@@ -522,20 +539,20 @@ class _SupportChatScreenState extends ConsumerState<SupportChatScreen> {
     if (isResolved) {
       return Container(
         padding: const EdgeInsets.all(RaftarSpacing.md),
-        color: Colors.white,
+        color: RaftarColors.surface,
         child: SafeArea(
           top: false,
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Row(
+              Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(Icons.check_circle_outline_rounded, color: Colors.green, size: 18),
+                  Icon(Icons.check_circle_outline_rounded, color: RaftarColors.primary, size: 18),
                   SizedBox(width: 6),
                   Text(
                     'This support session was marked as resolved.',
-                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Colors.black87),
+                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: RaftarColors.textPrimary),
                   ),
                 ],
               ),
@@ -570,8 +587,8 @@ class _SupportChatScreenState extends ConsumerState<SupportChatScreen> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: RaftarSpacing.md, vertical: 8),
       decoration: BoxDecoration(
-        color: Colors.white,
-        border: const Border(top: BorderSide(color: RaftarColors.border)),
+        color: RaftarColors.surface,
+        border: Border(top: BorderSide(color: RaftarColors.border)),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.05),
@@ -594,12 +611,12 @@ class _SupportChatScreenState extends ConsumerState<SupportChatScreen> {
                 padding: const EdgeInsets.symmetric(horizontal: RaftarSpacing.md),
                 child: TextField(
                   controller: _messageController,
-                  style: const TextStyle(fontSize: 14, color: RaftarColors.navy),
+                  style: TextStyle(fontSize: 14, color: RaftarColors.textPrimary),
                   maxLines: 4,
                   minLines: 1,
                   textInputAction: TextInputAction.send,
                   onSubmitted: (_) => _sendMessage(),
-                  decoration: const InputDecoration(
+                  decoration: InputDecoration(
                     hintText: 'Type your message for support...',
                     hintStyle: TextStyle(fontSize: 13, color: RaftarColors.textSecondary),
                     border: InputBorder.none,

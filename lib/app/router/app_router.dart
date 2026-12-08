@@ -37,6 +37,9 @@ final appRouterProvider = Provider<GoRouter>((ref) {
     initialLocation: Routes.splash,
     refreshListenable: refresh,
     redirect: (context, state) {
+      // The splash navigates on its own once its animation has had time to play.
+      if (state.matchedLocation == Routes.splash) return null;
+
       final status = ref.read(sessionControllerProvider).status;
       final location = state.matchedLocation;
 

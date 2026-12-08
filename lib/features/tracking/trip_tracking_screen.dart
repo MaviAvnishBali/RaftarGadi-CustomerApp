@@ -4,11 +4,19 @@ import 'package:core/core.dart';
 import 'package:customer_app/app/router/routes.dart';
 import 'package:design_system/design_system.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:latlong2/latlong.dart';
+import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:repositories/repositories.dart';
+import 'package:shared_widgets/shared_widgets.dart';
+
+/// What the customer pays in cash: the fare less any promo discount.
+num _payable(Map<String, dynamic>? trip) {
+  final fare = (trip?['finalFare'] ?? trip?['estimatedFare'] ?? 0) as num;
+  final discount = (trip?['discountAmount'] ?? 0) as num;
+  final due = fare - discount;
+  return due < 0 ? 0 : due;
+}
 
 class TripTrackingScreen extends ConsumerStatefulWidget {
   const TripTrackingScreen({required this.bookingId, super.key});
@@ -20,7 +28,7 @@ class TripTrackingScreen extends ConsumerStatefulWidget {
 }
 
 class _TripTrackingScreenState extends ConsumerState<TripTrackingScreen> {
-  final MapController _mapController = MapController();
+  GoogleMapController? _mapController;
   Timer? _pollTimer;
   StreamSubscription<Map<String, dynamic>>? _locationSub;
   StreamSubscription<Map<String, dynamic>>? _statusSub;
@@ -85,7 +93,7 @@ class _TripTrackingScreenState extends ConsumerState<TripTrackingScreen> {
     _locationSub?.cancel();
     _statusSub?.cancel();
     _pollTimer?.cancel();
-    _mapController.dispose();
+    _mapController?.dispose();
     super.dispose();
   }
 
@@ -134,7 +142,12 @@ class _TripTrackingScreenState extends ConsumerState<TripTrackingScreen> {
               final pickup = data['pickup'] as Map<String, dynamic>?;
               final targetLat = (liveLoc?['latitude'] ?? pickup?['lat'] ?? 28.6139) as num;
               final targetLng = (liveLoc?['longitude'] ?? pickup?['lng'] ?? 77.2090) as num;
-              _mapController.move(LatLng(targetLat.toDouble(), targetLng.toDouble()), 13.5);
+              _mapController?.animateCamera(
+                CameraUpdate.newLatLngZoom(
+                  LatLng(targetLat.toDouble(), targetLng.toDouble()),
+                  13.5,
+                ),
+              );
             } catch (_) {
               // Ignore if map controller is not yet attached
             }
@@ -151,7 +164,9 @@ class _TripTrackingScreenState extends ConsumerState<TripTrackingScreen> {
 
       final lat = (liveLoc?['latitude'] ?? pickup?['lat'] ?? 28.6139) as num;
       final lng = (liveLoc?['longitude'] ?? pickup?['lng'] ?? 77.2090) as num;
-      _mapController.move(LatLng(lat.toDouble(), lng.toDouble()), 14.5);
+      _mapController?.animateCamera(
+        CameraUpdate.newLatLngZoom(LatLng(lat.toDouble(), lng.toDouble()), 14.5),
+      );
     } catch (_) {
       // Ignore if map controller is not yet attached
     }
@@ -245,12 +260,12 @@ class _TripTrackingScreenState extends ConsumerState<TripTrackingScreen> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(Icons.location_off_rounded, size: 48, color: RaftarColors.textTertiary),
+                Icon(Icons.location_off_rounded, size: 48, color: RaftarColors.textTertiary),
                 const SizedBox(height: RaftarSpacing.md),
                 Text(
                   _errorMessage!,
                   textAlign: TextAlign.center,
-                  style: const TextStyle(color: RaftarColors.textSecondary),
+                  style: TextStyle(color: RaftarColors.textSecondary),
                 ),
                 const SizedBox(height: RaftarSpacing.lg),
                 ElevatedButton.icon(
@@ -335,74 +350,54 @@ class _TripTrackingScreenState extends ConsumerState<TripTrackingScreen> {
     final dropPoint = LatLng(dropLat, dropLng);
     final driverPoint = driverLat != null && driverLng != null ? LatLng(driverLat, driverLng) : null;
 
-    final is2Wheeler = (vehicle?['type'] as String?)?.contains('2-Wheeler') ?? true;
+    final markers = <Marker>{
+      Marker(
+        markerId: const MarkerId('pickup'),
+        position: pickupPoint,
+        icon: BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueGreen),
+        infoWindow: const InfoWindow(title: 'Pickup'),
+      ),
+      Marker(
+        markerId: const MarkerId('drop'),
+        position: dropPoint,
+        icon: BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueRed),
+        infoWindow: const InfoWindow(title: 'Drop'),
+      ),
+      if (driverPoint != null)
+        Marker(
+          markerId: const MarkerId('driver'),
+          position: driverPoint,
+          icon: BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueAzure),
+          infoWindow: InfoWindow(title: (driver?['name'] as String?) ?? 'Driver'),
+        ),
+    };
+
+    final polylines = <Polyline>{
+      if (driverPoint != null)
+        Polyline(
+          polylineId: const PolylineId('route'),
+          points: [pickupPoint, driverPoint, dropPoint],
+          color: RaftarColors.primary,
+          width: 5,
+        ),
+    };
 
     return Scaffold(
       body: Stack(
         children: [
-          // 1. Fullscreen Interactive Map
-          FlutterMap(
-            mapController: _mapController,
-            options: MapOptions(
-              initialCenter: driverPoint ?? pickupPoint,
-              initialZoom: 13.5,
-              minZoom: 5.0,
-              maxZoom: 18.0,
+          // 1. Fullscreen Interactive Google Map
+          GoogleMap(
+            initialCameraPosition: CameraPosition(
+              target: driverPoint ?? pickupPoint,
+              zoom: 13.5,
             ),
-            children: [
-              TileLayer(
-                urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                userAgentPackageName: 'com.raftargaddi.customer',
-              ),
-              // Route Polyline
-              if (driverPoint != null)
-                PolylineLayer(
-                  polylines: [
-                    Polyline(
-                      points: [pickupPoint, driverPoint, dropPoint],
-                      strokeWidth: 4.0,
-                      color: RaftarColors.primary,
-                      borderStrokeWidth: 2.0,
-                      borderColor: Colors.white,
-                    ),
-                  ],
-                ),
-              // Map Markers
-              MarkerLayer(
-                markers: [
-                  // Pickup Marker
-                  Marker(
-                    point: pickupPoint,
-                    width: 44,
-                    height: 44,
-                    child: _buildLocationPin(
-                      icon: Icons.storefront_rounded,
-                      color: RaftarColors.success,
-                      label: 'Pickup',
-                    ),
-                  ),
-                  // Drop Marker
-                  Marker(
-                    point: dropPoint,
-                    width: 44,
-                    height: 44,
-                    child: _buildLocationPin(
-                      icon: Icons.flag_rounded,
-                      color: RaftarColors.error,
-                      label: 'Drop',
-                    ),
-                  ),
-                  // Driver Live Marker
-                  if (driverPoint != null)
-                    Marker(
-                      point: driverPoint,
-                      width: 52,
-                      height: 52,
-                      child: _buildDriverMarker(is2Wheeler: is2Wheeler),
-                    ),
-                ],
-              ),
-            ],
+            onMapCreated: (controller) => _mapController = controller,
+            markers: markers,
+            polylines: polylines,
+            myLocationEnabled: true,
+            myLocationButtonEnabled: false,
+            zoomControlsEnabled: false,
+            mapToolbarEnabled: false,
           ),
 
           // 2. Top Header with Back button & Status
@@ -412,9 +407,9 @@ class _TripTrackingScreenState extends ConsumerState<TripTrackingScreen> {
               child: Row(
                 children: [
                   CircleAvatar(
-                    backgroundColor: Colors.white,
+                    backgroundColor: RaftarColors.surface,
                     child: IconButton(
-                      icon: const Icon(Icons.arrow_back, color: RaftarColors.navy),
+                      icon: Icon(Icons.arrow_back, color: RaftarColors.textPrimary),
                       onPressed: () => Navigator.of(context).pop(),
                     ),
                   ),
@@ -423,7 +418,7 @@ class _TripTrackingScreenState extends ConsumerState<TripTrackingScreen> {
                     child: Container(
                       padding: const EdgeInsets.symmetric(horizontal: RaftarSpacing.md, vertical: 10),
                       decoration: BoxDecoration(
-                        color: Colors.white,
+                        color: RaftarColors.surface,
                         borderRadius: BorderRadius.circular(12),
                         boxShadow: [
                           BoxShadow(
@@ -451,11 +446,11 @@ class _TripTrackingScreenState extends ConsumerState<TripTrackingScreen> {
                               children: [
                                 Text(
                                   'Order $bookingNumber',
-                                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: RaftarColors.navy),
+                                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: RaftarColors.textPrimary),
                                 ),
                                 Text(
                                   _getStatusLabel(status),
-                                  style: const TextStyle(fontSize: 11, color: RaftarColors.textSecondary),
+                                  style: TextStyle(fontSize: 11, color: RaftarColors.textSecondary),
                                   overflow: TextOverflow.ellipsis,
                                 ),
                               ],
@@ -480,7 +475,7 @@ class _TripTrackingScreenState extends ConsumerState<TripTrackingScreen> {
             right: RaftarSpacing.md,
             bottom: 310 + MediaQuery.of(context).padding.bottom,
             child: FloatingActionButton.small(
-              backgroundColor: Colors.white,
+              backgroundColor: RaftarColors.surface,
               foregroundColor: RaftarColors.primary,
               onPressed: _recenterMap,
               tooltip: 'Recenter on Driver',
@@ -499,75 +494,11 @@ class _TripTrackingScreenState extends ConsumerState<TripTrackingScreen> {
               vehicle: vehicle,
               pickupAddress: pickup?['address'] ?? 'Pickup Address',
               dropAddress: drop?['address'] ?? 'Drop Address',
-              fare: _trackingData?['finalFare'] ?? _trackingData?['estimatedFare'] ?? 180,
+              fare: _payable(_trackingData),
             ),
           ),
         ],
       ),
-    );
-  }
-
-  Widget _buildLocationPin({
-    required IconData icon,
-    required Color color,
-    required String label,
-  }) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Container(
-          padding: const EdgeInsets.all(6),
-          decoration: BoxDecoration(
-            color: color,
-            shape: BoxShape.circle,
-            boxShadow: [
-              BoxShadow(
-                color: color.withValues(alpha: 0.4),
-                blurRadius: 6,
-                offset: const Offset(0, 2),
-              ),
-            ],
-          ),
-          child: Icon(icon, size: 16, color: Colors.white),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildDriverMarker({required bool is2Wheeler}) {
-    return Stack(
-      alignment: Alignment.center,
-      children: [
-        Container(
-          width: 48,
-          height: 48,
-          decoration: BoxDecoration(
-            color: RaftarColors.primary.withValues(alpha: 0.2),
-            shape: BoxShape.circle,
-          ),
-        ),
-        Container(
-          width: 36,
-          height: 36,
-          decoration: BoxDecoration(
-            color: RaftarColors.primary,
-            shape: BoxShape.circle,
-            border: Border.all(color: Colors.white, width: 2),
-            boxShadow: [
-              BoxShadow(
-                color: RaftarColors.primary.withValues(alpha: 0.5),
-                blurRadius: 8,
-                offset: const Offset(0, 3),
-              ),
-            ],
-          ),
-          child: Icon(
-            is2Wheeler ? Icons.two_wheeler_rounded : Icons.local_shipping_rounded,
-            color: Colors.white,
-            size: 20,
-          ),
-        ),
-      ],
     );
   }
 
@@ -580,13 +511,13 @@ class _TripTrackingScreenState extends ConsumerState<TripTrackingScreen> {
     required dynamic fare,
   }) {
     final driverName = driver?['name'] ?? 'Driver Assigned';
-    final driverPhone = driver?['phone'] ?? '+91 99999 99999';
-    final regNo = vehicle?['registrationNumber'] ?? 'DL12AD2026';
-    final model = vehicle?['model'] ?? '2-Wheeler';
+    final driverPhone = driver?['phone'] ?? '';
+    final regNo = vehicle?['registrationNumber'] ?? '—';
+    final model = vehicle?['model'] ?? 'Vehicle';
 
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: RaftarColors.surface,
         borderRadius: BorderRadius.circular(20),
         boxShadow: [
           BoxShadow(
@@ -638,13 +569,13 @@ class _TripTrackingScreenState extends ConsumerState<TripTrackingScreen> {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
               decoration: BoxDecoration(
-                color: const Color(0xFFFFF8E1),
+                color: RaftarColors.warning.withValues(alpha: 0.12),
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: const Color(0xFFFFB300), width: 1.5),
+                border: Border.all(color: RaftarColors.warning, width: 1.5),
               ),
               child: Row(
                 children: [
-                  const Icon(Icons.security_rounded, color: Color(0xFFE65100), size: 24),
+                  const Icon(Icons.security_rounded, color: RaftarColors.warning, size: 24),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Column(
@@ -655,10 +586,10 @@ class _TripTrackingScreenState extends ConsumerState<TripTrackingScreen> {
                           style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.bold,
-                            color: Color(0xFFE65100),
+                            color: RaftarColors.warning,
                           ),
                         ),
-                        const Text(
+                        Text(
                           'Share this 4-digit code with your driver:',
                           style: TextStyle(fontSize: 10, color: RaftarColors.textSecondary),
                         ),
@@ -668,15 +599,15 @@ class _TripTrackingScreenState extends ConsumerState<TripTrackingScreen> {
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFE65100),
+                      color: RaftarColors.warning,
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: Text(
-                      '${_trackingData?['startOtp'] ?? '1234'}',
-                      style: const TextStyle(
+                      '${_trackingData?['startOtp'] ?? '----'}',
+                      style: TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.w900,
-                        color: Colors.white,
+                        color: RaftarColors.textPrimary,
                         letterSpacing: 2.0,
                       ),
                     ),
@@ -705,22 +636,27 @@ class _TripTrackingScreenState extends ConsumerState<TripTrackingScreen> {
                         children: [
                           Text(
                             driverName,
-                            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: RaftarColors.navy),
+                            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: RaftarColors.textPrimary),
                           ),
                           const SizedBox(width: 6),
-                          const Icon(Icons.star_rate_rounded, size: 14, color: Color(0xFFF57F17)),
-                          const Text('5.0', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+                          const Icon(Icons.star_rate_rounded, size: 14, color: RaftarColors.warning),
+                          Text(
+                            ((driver['rating'] as num?) ?? 0) > 0
+                                ? (driver['rating'] as num).toStringAsFixed(1)
+                                : 'New',
+                            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold),
+                          ),
                         ],
                       ),
                       Text(
                         '$regNo • $model',
-                        style: const TextStyle(fontSize: 12, color: RaftarColors.textSecondary),
+                        style: TextStyle(fontSize: 12, color: RaftarColors.textSecondary),
                       ),
                     ],
                   ),
                 ),
                 IconButton.filled(
-                  style: IconButton.styleFrom(backgroundColor: const Color(0xFFE8F5E9)),
+                  style: IconButton.styleFrom(backgroundColor: RaftarColors.primaryContainer),
                   icon: const Icon(Icons.phone, color: RaftarColors.success),
                   tooltip: 'Call Driver',
                   onPressed: () {
@@ -767,7 +703,7 @@ class _TripTrackingScreenState extends ConsumerState<TripTrackingScreen> {
               Expanded(
                 child: Text(
                   pickupAddress,
-                  style: const TextStyle(fontSize: 11, color: RaftarColors.navy),
+                  style: TextStyle(fontSize: 11, color: RaftarColors.textPrimary),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -783,7 +719,7 @@ class _TripTrackingScreenState extends ConsumerState<TripTrackingScreen> {
               Expanded(
                 child: Text(
                   dropAddress,
-                  style: const TextStyle(fontSize: 11, color: RaftarColors.navy),
+                  style: TextStyle(fontSize: 11, color: RaftarColors.textPrimary),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -937,13 +873,11 @@ class _CompletedDeliverySummaryViewState
     final drop = widget.trackingData['drop'] as Map<String, dynamic>?;
     final driver = widget.trackingData['driver'] as Map<String, dynamic>?;
     final vehicle = driver?['vehicle'] as Map<String, dynamic>?;
-    final fare = widget.trackingData['finalFare'] ??
-        widget.trackingData['estimatedFare'] ??
-        180;
+    final fare = _payable(widget.trackingData);
     final pkgType = widget.trackingData['packageType'] ?? 'Commercial Goods';
     final weight = widget.trackingData['packageWeightKg'];
     final vehicleType = vehicle?['type'] ?? 'Cargo Vehicle';
-    final regNo = vehicle?['registrationNumber'] ?? 'DL12AD2026';
+    final regNo = vehicle?['registrationNumber'] ?? '—';
     final driverName = driver?['name'] ?? 'Raftar Partner';
 
     final pickupAddress = pickup?['address'] ?? 'Pickup Location';
@@ -963,7 +897,7 @@ class _CompletedDeliverySummaryViewState
                 horizontal: RaftarSpacing.md,
               ),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: RaftarColors.surface,
                 borderRadius: BorderRadius.circular(20),
                 boxShadow: [
                   BoxShadow(
@@ -989,17 +923,17 @@ class _CompletedDeliverySummaryViewState
                     ),
                   ),
                   const SizedBox(height: RaftarSpacing.md),
-                  const Text(
+                  Text(
                     'Delivered Successfully! 🎉',
                     style: TextStyle(
                       fontSize: 22,
                       fontWeight: FontWeight.bold,
-                      color: RaftarColors.navy,
+                      color: RaftarColors.textPrimary,
                     ),
                     textAlign: TextAlign.center,
                   ),
                   const SizedBox(height: 4),
-                  const Text(
+                  Text(
                     'Your parcel has reached its destination safely',
                     style: TextStyle(
                       fontSize: 12,
@@ -1035,7 +969,7 @@ class _CompletedDeliverySummaryViewState
             Container(
               padding: const EdgeInsets.all(RaftarSpacing.md),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: RaftarColors.surface,
                 borderRadius: BorderRadius.circular(16),
                 boxShadow: [
                   BoxShadow(
@@ -1048,12 +982,12 @@ class _CompletedDeliverySummaryViewState
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
+                  Text(
                     'Route Summary',
                     style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.bold,
-                      color: RaftarColors.navy,
+                      color: RaftarColors.textPrimary,
                     ),
                   ),
                   const SizedBox(height: RaftarSpacing.md),
@@ -1070,7 +1004,7 @@ class _CompletedDeliverySummaryViewState
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text(
+                            Text(
                               'PICKUP',
                               style: TextStyle(
                                 fontSize: 10,
@@ -1080,10 +1014,10 @@ class _CompletedDeliverySummaryViewState
                             ),
                             Text(
                               pickupAddress,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 12,
                                 fontWeight: FontWeight.w500,
-                                color: RaftarColors.navy,
+                                color: RaftarColors.textPrimary,
                               ),
                             ),
                           ],
@@ -1112,7 +1046,7 @@ class _CompletedDeliverySummaryViewState
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text(
+                            Text(
                               'DROP',
                               style: TextStyle(
                                 fontSize: 10,
@@ -1122,10 +1056,10 @@ class _CompletedDeliverySummaryViewState
                             ),
                             Text(
                               dropAddress,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 12,
                                 fontWeight: FontWeight.w500,
-                                color: RaftarColors.navy,
+                                color: RaftarColors.textPrimary,
                               ),
                             ),
                           ],
@@ -1142,7 +1076,7 @@ class _CompletedDeliverySummaryViewState
             Container(
               padding: const EdgeInsets.all(RaftarSpacing.md),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: RaftarColors.surface,
                 borderRadius: BorderRadius.circular(16),
                 boxShadow: [
                   BoxShadow(
@@ -1158,7 +1092,7 @@ class _CompletedDeliverySummaryViewState
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text(
+                        Text(
                           'Goods Category',
                           style: TextStyle(
                             fontSize: 10,
@@ -1168,16 +1102,16 @@ class _CompletedDeliverySummaryViewState
                         const SizedBox(height: 2),
                         Text(
                           pkgType,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.bold,
-                            color: RaftarColors.navy,
+                            color: RaftarColors.textPrimary,
                           ),
                         ),
                         if (weight != null)
                           Text(
                             '$weight kg payload',
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 11,
                               color: RaftarColors.textSecondary,
                             ),
@@ -1195,7 +1129,7 @@ class _CompletedDeliverySummaryViewState
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text(
+                        Text(
                           'Vehicle Type',
                           style: TextStyle(
                             fontSize: 10,
@@ -1205,15 +1139,15 @@ class _CompletedDeliverySummaryViewState
                         const SizedBox(height: 2),
                         Text(
                           vehicleType,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.bold,
-                            color: RaftarColors.navy,
+                            color: RaftarColors.textPrimary,
                           ),
                         ),
                         Text(
                           regNo,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 11,
                             color: RaftarColors.textSecondary,
                           ),
@@ -1230,7 +1164,7 @@ class _CompletedDeliverySummaryViewState
             Container(
               padding: const EdgeInsets.all(RaftarSpacing.md),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: RaftarColors.surface,
                 borderRadius: BorderRadius.circular(16),
                 boxShadow: [
                   BoxShadow(
@@ -1246,12 +1180,12 @@ class _CompletedDeliverySummaryViewState
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const Text(
+                      Text(
                         'Payment Receipt',
                         style: TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.bold,
-                          color: RaftarColors.navy,
+                          color: RaftarColors.textPrimary,
                         ),
                       ),
                       Container(
@@ -1260,7 +1194,7 @@ class _CompletedDeliverySummaryViewState
                           vertical: 3,
                         ),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFE8F5E9),
+                          color: RaftarColors.primaryContainer,
                           borderRadius: BorderRadius.circular(6),
                         ),
                         child: const Row(
@@ -1289,12 +1223,12 @@ class _CompletedDeliverySummaryViewState
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const Text(
-                        'Total Fare Paid',
+                      Text(
+                        'Amount to Pay',
                         style: TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.w600,
-                          color: RaftarColors.navy,
+                          color: RaftarColors.textPrimary,
                         ),
                       ),
                       Text(
@@ -1308,7 +1242,7 @@ class _CompletedDeliverySummaryViewState
                     ],
                   ),
                   const SizedBox(height: 4),
-                  const Text(
+                  Text(
                     'Inclusive of all tolls, service fees, and taxes',
                     style: TextStyle(
                       fontSize: 10,
@@ -1320,11 +1254,16 @@ class _CompletedDeliverySummaryViewState
             ),
             const SizedBox(height: RaftarSpacing.md),
 
+            if (widget.trackingData['hasProof'] == true) ...[
+              DeliveryPhoto(bookingId: widget.bookingId),
+              const SizedBox(height: RaftarSpacing.md),
+            ],
+
             // 5. Driver Details & Rating Card
             Container(
               padding: const EdgeInsets.all(RaftarSpacing.md),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: RaftarColors.surface,
                 borderRadius: BorderRadius.circular(16),
                 boxShadow: [
                   BoxShadow(
@@ -1354,15 +1293,15 @@ class _CompletedDeliverySummaryViewState
                           children: [
                             Text(
                               driverName,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 14,
                                 fontWeight: FontWeight.bold,
-                                color: RaftarColors.navy,
+                                color: RaftarColors.textPrimary,
                               ),
                             ),
                             Text(
                               '$regNo • $vehicleType',
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 11,
                                 color: RaftarColors.textSecondary,
                               ),
@@ -1382,7 +1321,7 @@ class _CompletedDeliverySummaryViewState
                       fontWeight: FontWeight.w600,
                       color: _hasRated
                           ? RaftarColors.success
-                          : RaftarColors.navy,
+                          : RaftarColors.textPrimary,
                     ),
                   ),
                   const SizedBox(height: 8),
@@ -1404,8 +1343,8 @@ class _CompletedDeliverySummaryViewState
                                 ? Icons.star_rounded
                                 : Icons.star_outline_rounded,
                             color: isFilled
-                                ? const Color(0xFFFFB300)
-                                : Colors.grey.shade400,
+                                ? RaftarColors.warning
+                                : RaftarColors.textSecondary,
                           ),
                           onPressed: _hasRated
                               ? null
@@ -1493,7 +1432,7 @@ class _CancelledDeliverySummaryView extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(RaftarSpacing.xl),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: RaftarColors.surface,
               borderRadius: BorderRadius.circular(20),
               boxShadow: [
                 BoxShadow(
@@ -1519,19 +1458,19 @@ class _CancelledDeliverySummaryView extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: RaftarSpacing.md),
-                const Text(
+                Text(
                   'Search Timed Out / Cancelled',
                   style: TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.bold,
-                    color: RaftarColors.navy,
+                    color: RaftarColors.textPrimary,
                   ),
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: RaftarSpacing.xs),
                 Text(
                   'Order $bookingNumber',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 13,
                     color: RaftarColors.textSecondary,
                     fontWeight: FontWeight.w600,
@@ -1553,7 +1492,7 @@ class _CancelledDeliverySummaryView extends StatelessWidget {
                       Expanded(
                         child: Text(
                           reason.toString(),
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 12,
                             color: RaftarColors.textPrimary,
                             fontWeight: FontWeight.w500,
@@ -1571,7 +1510,7 @@ class _CancelledDeliverySummaryView extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(RaftarSpacing.lg),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: RaftarColors.surface,
               borderRadius: BorderRadius.circular(16),
               border: Border.all(color: RaftarColors.border),
             ),
@@ -1585,7 +1524,7 @@ class _CancelledDeliverySummaryView extends StatelessWidget {
                 const Divider(height: RaftarSpacing.md),
                 Row(
                   children: [
-                    const Icon(Icons.circle, color: Colors.blue, size: 10),
+                    const Icon(Icons.circle, color: RaftarColors.primary, size: 10),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
@@ -1600,7 +1539,7 @@ class _CancelledDeliverySummaryView extends StatelessWidget {
                 const SizedBox(height: 8),
                 Row(
                   children: [
-                    const Icon(Icons.location_on, color: Colors.red, size: 14),
+                    const Icon(Icons.location_on, color: RaftarColors.error, size: 14),
                     const SizedBox(width: 6),
                     Expanded(
                       child: Text(
@@ -1622,7 +1561,7 @@ class _CancelledDeliverySummaryView extends StatelessWidget {
             label: const Text('Book Another Delivery', style: TextStyle(fontWeight: FontWeight.bold)),
             style: ElevatedButton.styleFrom(
               backgroundColor: RaftarColors.primary,
-              foregroundColor: RaftarColors.navy,
+              foregroundColor: RaftarColors.white,
               padding: const EdgeInsets.symmetric(vertical: 14),
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
             ),

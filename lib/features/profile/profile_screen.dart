@@ -21,11 +21,10 @@ class ProfileScreen extends ConsumerStatefulWidget {
 class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   bool _pushNotifications = true;
   bool _smsAlerts = true;
-  bool _shareLiveTrip = true;
   String _selectedLanguage = 'English';
 
-  String _homeAddress = 'Sector 18, Noida, Uttar Pradesh';
-  String _workAddress = 'Cyber City, Gurugram, Haryana';
+  String _homeAddress = '';
+  String _workAddress = '';
 
   void _showEditProfileSheet(BuildContext context, AppUser user) {
     final nameCtrl = TextEditingController(text: user.fullName);
@@ -54,12 +53,12 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Text(
+                    Text(
                       'Edit Profile',
                       style: TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.bold,
-                        color: RaftarColors.navy,
+                        color: RaftarColors.textPrimary,
                       ),
                     ),
                     IconButton(
@@ -69,7 +68,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   ],
                 ),
                 const SizedBox(height: RaftarSpacing.sm),
-                const Text(
+                Text(
                   'Update your personal information below.',
                   style: TextStyle(color: RaftarColors.textSecondary, fontSize: 13),
                 ),
@@ -103,7 +102,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   child: ElevatedButton(
                     style: ElevatedButton.styleFrom(
                       backgroundColor: RaftarColors.primary,
-                      foregroundColor: RaftarColors.navy,
+                      foregroundColor: RaftarColors.white,
                       padding: const EdgeInsets.symmetric(vertical: 14),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12),
@@ -197,7 +196,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           ElevatedButton(
             style: ElevatedButton.styleFrom(
               backgroundColor: RaftarColors.primary,
-              foregroundColor: RaftarColors.navy,
+              foregroundColor: RaftarColors.white,
             ),
             onPressed: () {
               if (ctrl.text.trim().isNotEmpty) {
@@ -240,7 +239,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
 
     final displayName = (user?.fullName.isNotEmpty ?? false) ? user!.fullName : 'Guest Customer';
     final initial = displayName.isNotEmpty ? displayName[0].toUpperCase() : 'C';
-    final phone = user?.phone ?? '+91 98765 43210';
+    // Google sign-ins have a generated 'g_…' placeholder instead of a number.
+    final rawPhone = user?.phone ?? '';
+    final phone = rawPhone.startsWith('g_') ? 'Phone number not added' : rawPhone;
     final email = (user?.email?.isNotEmpty ?? false) ? user!.email! : 'Add email address';
 
     return Scaffold(
@@ -272,7 +273,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             elevation: 0,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(RaftarRadii.xl),
-              side: const BorderSide(color: RaftarColors.border),
+              side: BorderSide(color: RaftarColors.border),
             ),
             color: RaftarColors.surface,
             child: Padding(
@@ -312,7 +313,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                             child: Container(
                               padding: const EdgeInsets.all(3),
                               decoration: const BoxDecoration(
-                                color: Colors.green,
+                                color: RaftarColors.primary,
                                 shape: BoxShape.circle,
                               ),
                               child: const Icon(
@@ -335,10 +336,10 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                                 Flexible(
                                   child: Text(
                                     displayName,
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontSize: 18,
                                       fontWeight: FontWeight.bold,
-                                      color: RaftarColors.navy,
+                                      color: RaftarColors.textPrimary,
                                     ),
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
@@ -348,16 +349,16 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                                 Container(
                                   padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                                   decoration: BoxDecoration(
-                                    color: Colors.green.shade50,
+                                    color: RaftarColors.primaryContainer,
                                     borderRadius: BorderRadius.circular(10),
-                                    border: Border.all(color: Colors.green.shade300, width: 0.8),
+                                    border: Border.all(color: RaftarColors.border, width: 0.8),
                                   ),
                                   child: const Text(
                                     'VERIFIED',
                                     style: TextStyle(
                                       fontSize: 9,
                                       fontWeight: FontWeight.bold,
-                                      color: Colors.green,
+                                      color: RaftarColors.primary,
                                     ),
                                   ),
                                 ),
@@ -366,7 +367,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                             const SizedBox(height: 3),
                             Text(
                               phone,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 13,
                                 color: RaftarColors.textSecondary,
                                 fontWeight: FontWeight.w500,
@@ -390,7 +391,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                     ],
                   ),
                   const SizedBox(height: RaftarSpacing.md),
-                  const Divider(height: 1, color: RaftarColors.border),
+                  Divider(height: 1, color: RaftarColors.border),
                   const SizedBox(height: RaftarSpacing.sm),
                   InkWell(
                     borderRadius: BorderRadius.circular(8),
@@ -430,16 +431,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   icon: Icons.local_shipping_rounded,
                   title: 'Trips Done',
                   value: '$completedCount',
-                  color: RaftarColors.navy,
-                ),
-              ),
-              const SizedBox(width: RaftarSpacing.sm),
-              const Expanded(
-                child: _QuickStatCard(
-                  icon: Icons.star_rounded,
-                  title: 'User Rating',
-                  value: '4.9 ★',
-                  color: Colors.amber,
+                  color: RaftarColors.textPrimary,
                 ),
               ),
               const SizedBox(width: RaftarSpacing.sm),
@@ -448,7 +440,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   icon: Icons.verified_user_rounded,
                   title: 'Status',
                   value: 'Active',
-                  color: Colors.green,
+                  color: RaftarColors.primary,
                 ),
               ),
             ],
@@ -456,33 +448,36 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           const SizedBox(height: RaftarSpacing.lg),
 
           // ── 3. Saved Addresses / Places ─────────────────────────
-          const _SectionHeader(title: 'Saved Places'),
+          const _SectionHeader(
+            title: 'Saved Places',
+            icon: Icons.bookmarks_outlined,
+          ),
           const SizedBox(height: RaftarSpacing.xs),
           Card(
             elevation: 0,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(RaftarRadii.xl),
-              side: const BorderSide(color: RaftarColors.border),
+              side: BorderSide(color: RaftarColors.border),
             ),
             color: RaftarColors.surface,
             child: Column(
               children: [
                 _SettingsTile(
                   icon: Icons.home_rounded,
-                  iconColor: Colors.blue,
+                  iconColor: RaftarColors.primary,
                   title: 'Home Address',
-                  subtitle: _homeAddress,
+                  subtitle: _homeAddress.isEmpty ? 'Not set' : _homeAddress,
                   onTap: () => _showAddressDialog('Home', _homeAddress, (v) => setState(() => _homeAddress = v)),
                 ),
-                const Divider(height: 1, indent: 56, color: RaftarColors.border),
+                Divider(height: 1, indent: 56, color: RaftarColors.border),
                 _SettingsTile(
                   icon: Icons.work_rounded,
-                  iconColor: Colors.deepOrange,
+                  iconColor: RaftarColors.warning,
                   title: 'Work / Office',
-                  subtitle: _workAddress,
+                  subtitle: _workAddress.isEmpty ? 'Not set' : _workAddress,
                   onTap: () => _showAddressDialog('Work', _workAddress, (v) => setState(() => _workAddress = v)),
                 ),
-                const Divider(height: 1, indent: 56, color: RaftarColors.border),
+                Divider(height: 1, indent: 56, color: RaftarColors.border),
                 _SettingsTile(
                   icon: Icons.add_location_alt_rounded,
                   iconColor: RaftarColors.primary,
@@ -497,110 +492,45 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               ],
             ),
           ),
-          const SizedBox(height: RaftarSpacing.lg),
-
-          // ── 4. Safety & Emergency Toolkit ───────────────────────
-          const _SectionHeader(title: 'Safety & Emergency Toolkit'),
-          const SizedBox(height: RaftarSpacing.xs),
-          Card(
-            elevation: 0,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(RaftarRadii.xl),
-              side: const BorderSide(color: RaftarColors.border),
-            ),
-            color: RaftarColors.surface,
-            child: Column(
-              children: [
-                SwitchListTile(
-                  secondary: Container(
-                    padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(
-                      color: Colors.green.withValues(alpha: 0.1),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: const Icon(Icons.share_location_rounded, color: Colors.green, size: 20),
-                  ),
-                  title: const Text('Share Live Ride Status', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
-                  subtitle: const Text('Auto-share live tracking link with emergency contacts', style: TextStyle(fontSize: 12)),
-                  value: _shareLiveTrip,
-                  activeThumbColor: RaftarColors.success,
-                  onChanged: (v) => setState(() => _shareLiveTrip = v),
-                ),
-                const Divider(height: 1, indent: 56, color: RaftarColors.border),
-                _SettingsTile(
-                  icon: Icons.emergency_rounded,
-                  iconColor: Colors.red,
-                  title: 'Emergency Contacts (SOS)',
-                  subtitle: 'Configure contacts alerted in emergencies',
-                  onTap: () => _showInfoDialog(
-                    'Emergency SOS',
-                    'In case of emergency, you can trigger an instant SOS alert during any active ride. Raftar Gaddi will immediately dispatch your GPS coordinates to our 24/7 emergency response team and your designated family contacts.',
-                  ),
-                ),
-                const Divider(height: 1, indent: 56, color: RaftarColors.border),
-                _SettingsTile(
-                  icon: Icons.phone_in_talk_rounded,
-                  iconColor: Colors.redAccent,
-                  title: '24x7 Safety Helpline',
-                  subtitle: 'Toll-free emergency line: 1800-123-7238',
-                  onTap: () {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('Dialing Safety Helpline 1800-123-7238...')),
-                    );
-                  },
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: RaftarSpacing.lg),
+          const SizedBox(height: RaftarSpacing.md),
+          Divider(height: 24, thickness: 1, color: RaftarColors.border),
 
           // ── 5. App Preferences & Settings ───────────────────────
-          const _SectionHeader(title: 'App Preferences'),
+          const _SectionHeader(
+            title: 'App Preferences',
+            icon: Icons.tune_rounded,
+          ),
           const SizedBox(height: RaftarSpacing.xs),
           Card(
             elevation: 0,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(RaftarRadii.xl),
-              side: const BorderSide(color: RaftarColors.border),
+              side: BorderSide(color: RaftarColors.border),
             ),
             color: RaftarColors.surface,
             child: Column(
               children: [
-                SwitchListTile(
-                  secondary: Container(
-                    padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(
-                      color: Colors.amber.withValues(alpha: 0.1),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: const Icon(Icons.notifications_active_rounded, color: Colors.amber, size: 20),
-                  ),
-                  title: const Text('Push Notifications', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
-                  subtitle: const Text('Receive real-time driver arrival & ride updates', style: TextStyle(fontSize: 12)),
+                _RaftarSwitchTile(
+                  icon: Icons.notifications_active_rounded,
+                  iconColor: RaftarColors.warning,
+                  title: 'Push Notifications',
+                  subtitle: 'Receive real-time driver arrival & ride updates',
                   value: _pushNotifications,
-                  activeThumbColor: RaftarColors.success,
                   onChanged: (v) => setState(() => _pushNotifications = v),
                 ),
-                const Divider(height: 1, indent: 56, color: RaftarColors.border),
-                SwitchListTile(
-                  secondary: Container(
-                    padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(
-                      color: Colors.purple.withValues(alpha: 0.1),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: const Icon(Icons.sms_rounded, color: Colors.purple, size: 20),
-                  ),
-                  title: const Text('SMS Delivery Alerts', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
-                  subtitle: const Text('Get OTP and delivery milestones over SMS', style: TextStyle(fontSize: 12)),
+                Divider(height: 1, indent: 56, color: RaftarColors.border),
+                _RaftarSwitchTile(
+                  icon: Icons.sms_rounded,
+                  iconColor: RaftarColors.primary,
+                  title: 'SMS Delivery Alerts',
+                  subtitle: 'Get OTP and delivery milestones over SMS',
                   value: _smsAlerts,
-                  activeThumbColor: RaftarColors.success,
                   onChanged: (v) => setState(() => _smsAlerts = v),
                 ),
-                const Divider(height: 1, indent: 56, color: RaftarColors.border),
+                Divider(height: 1, indent: 56, color: RaftarColors.border),
                 _SettingsTile(
                   icon: Icons.language_rounded,
-                  iconColor: RaftarColors.navy,
+                  iconColor: RaftarColors.textPrimary,
                   title: 'App Language',
                   subtitle: 'Currently set to $_selectedLanguage',
                   trailing: DropdownButton<String>(
@@ -619,16 +549,20 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               ],
             ),
           ),
-          const SizedBox(height: RaftarSpacing.lg),
+          const SizedBox(height: RaftarSpacing.md),
+          Divider(height: 24, thickness: 1, color: RaftarColors.border),
 
           // ── 6. Help, Support & Policies ─────────────────────────
-          const _SectionHeader(title: 'Support & Policies'),
+          const _SectionHeader(
+            title: 'Support & Policies',
+            icon: Icons.help_outline_rounded,
+          ),
           const SizedBox(height: RaftarSpacing.xs),
           Card(
             elevation: 0,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(RaftarRadii.xl),
-              side: const BorderSide(color: RaftarColors.border),
+              side: BorderSide(color: RaftarColors.border),
             ),
             color: RaftarColors.surface,
             child: Column(
@@ -640,27 +574,15 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   subtitle: 'Chat live with our support executives',
                   onTap: () => context.push(Routes.supportChat),
                 ),
-                const Divider(height: 1, indent: 56, color: RaftarColors.border),
-                _SettingsTile(
-                  icon: Icons.chat_bubble_rounded,
-                  iconColor: Colors.green,
-                  title: 'Chat with us on WhatsApp',
-                  subtitle: 'Instant assistance for orders & billing',
-                  onTap: () {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('Opening WhatsApp support chat at +91 98765 43210...')),
-                    );
-                  },
-                ),
-                const Divider(height: 1, indent: 56, color: RaftarColors.border),
+                Divider(height: 1, indent: 56, color: RaftarColors.border),
                 _SettingsTile(
                   icon: Icons.quiz_rounded,
-                  iconColor: Colors.teal,
+                  iconColor: RaftarColors.primary,
                   title: 'FAQs & Booking Guidelines',
                   subtitle: 'Learn about fares, rules, luggage limits & policies',
                   onTap: () => context.push(Routes.faq),
                 ),
-                const Divider(height: 1, indent: 56, color: RaftarColors.border),
+                Divider(height: 1, indent: 56, color: RaftarColors.border),
                 _SettingsTile(
                   icon: Icons.description_outlined,
                   iconColor: RaftarColors.textSecondary,
@@ -670,7 +592,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                     'By using Raftar Gaddi, you agree to comply with all transport and freight regulations. Full terms are available at https://raftargaddi.com/terms',
                   ),
                 ),
-                const Divider(height: 1, indent: 56, color: RaftarColors.border),
+                Divider(height: 1, indent: 56, color: RaftarColors.border),
                 _SettingsTile(
                   icon: Icons.privacy_tip_outlined,
                   iconColor: RaftarColors.textSecondary,
@@ -706,30 +628,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           const SizedBox(height: RaftarSpacing.xl),
 
           // ── 8. App Brand & Version Footer ───────────────────────
-          const Center(
-            child: Column(
-              children: [
-                RaftarLogo(height: 36, onNavyPanel: true),
-                SizedBox(height: RaftarSpacing.xs),
-                Text(
-                  'Raftar Gaddi • Har Load, Hamari Zimmedaari',
-                  style: TextStyle(
-                    color: RaftarColors.textSecondary,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                SizedBox(height: 2),
-                Text(
-                  'v1.0.0+1 • Made with ❤️ in India 🇮🇳',
-                  style: TextStyle(
-                    color: RaftarColors.textTertiary,
-                    fontSize: 11,
-                  ),
-                ),
-              ],
-            ),
-          ),
+          const _ModernBrandFooter(),
           const SizedBox(height: RaftarSpacing.xxxl),
         ],
       ),
@@ -737,21 +636,207 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   }
 }
 
-class _SectionHeader extends StatelessWidget {
-  const _SectionHeader({required this.title});
-  final String title;
+class _ModernBrandFooter extends StatelessWidget {
+  const _ModernBrandFooter();
 
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(left: 4, bottom: 4),
-      child: Text(
-        title.toUpperCase(),
-        style: const TextStyle(
-          fontSize: 11,
-          fontWeight: FontWeight.bold,
-          letterSpacing: 0.8,
-          color: RaftarColors.textTertiary,
+      padding: const EdgeInsets.symmetric(vertical: RaftarSpacing.sm),
+      child: Column(
+        children: [
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 34,
+                height: 34,
+                decoration: BoxDecoration(
+                  color: RaftarColors.navy,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: const Icon(
+                  Icons.local_shipping_rounded,
+                  color: RaftarColors.primary,
+                  size: 20,
+                ),
+              ),
+              const SizedBox(width: 10),
+              RichText(
+                text: TextSpan(
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 0.6,
+                  ),
+                  children: [
+                    TextSpan(
+                      text: 'RAFTAR ',
+                      style: TextStyle(color: RaftarColors.textPrimary),
+                    ),
+                    TextSpan(
+                      text: 'GADDI',
+                      style: TextStyle(color: RaftarColors.primary),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'Har Load, Hamari Zimmedaari',
+            style: TextStyle(
+              color: RaftarColors.textSecondary,
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              letterSpacing: 0.3,
+            ),
+          ),
+          const SizedBox(height: 3),
+          Text(
+            'v1.0.0+1 • Made in India',
+            style: TextStyle(
+              color: RaftarColors.textTertiary,
+              fontSize: 11,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SectionHeader extends StatelessWidget {
+  const _SectionHeader({required this.title, this.icon});
+  final String title;
+  final IconData? icon;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(left: 4, bottom: 6, top: 2),
+      child: Row(
+        children: [
+          Container(
+            width: 3,
+            height: 14,
+            decoration: BoxDecoration(
+              color: RaftarColors.primary,
+              borderRadius: BorderRadius.circular(2),
+            ),
+          ),
+          const SizedBox(width: 8),
+          if (icon != null) ...[
+            Icon(icon, size: 15, color: RaftarColors.textPrimary),
+            const SizedBox(width: 6),
+          ],
+          Text(
+            title.toUpperCase(),
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w800,
+              letterSpacing: 0.8,
+              color: RaftarColors.textPrimary,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _RaftarSwitchTile extends StatelessWidget {
+  const _RaftarSwitchTile({
+    required this.icon,
+    required this.iconColor,
+    required this.title,
+    required this.subtitle,
+    required this.value,
+    required this.onChanged,
+  });
+
+  final IconData icon;
+  final Color iconColor;
+  final String title;
+  final String subtitle;
+  final bool value;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: () => onChanged(!value),
+      borderRadius: BorderRadius.circular(12),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+        child: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: iconColor.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Icon(icon, color: iconColor, size: 20),
+            ),
+            const SizedBox(width: RaftarSpacing.md),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      color: RaftarColors.textPrimary,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    subtitle,
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: RaftarColors.textSecondary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: RaftarSpacing.sm),
+            AnimatedContainer(
+              duration: const Duration(milliseconds: 220),
+              curve: Curves.easeInOut,
+              width: 48,
+              height: 28,
+              padding: const EdgeInsets.all(3),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(14),
+                color: value ? RaftarColors.primary : RaftarColors.borderStrong,
+              ),
+              child: AnimatedAlign(
+                duration: const Duration(milliseconds: 220),
+                curve: Curves.easeInOut,
+                alignment: value ? Alignment.centerRight : Alignment.centerLeft,
+                child: Container(
+                  width: 22,
+                  height: 22,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: RaftarColors.white,
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.16),
+                        blurRadius: 4,
+                        offset: const Offset(0, 1),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -777,7 +862,7 @@ class _QuickStatCard extends StatelessWidget {
       elevation: 0,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(RaftarRadii.lg),
-        side: const BorderSide(color: RaftarColors.border),
+        side: BorderSide(color: RaftarColors.border),
       ),
       color: RaftarColors.surface,
       child: Padding(
@@ -788,16 +873,16 @@ class _QuickStatCard extends StatelessWidget {
             const SizedBox(height: 6),
             Text(
               value,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.bold,
-                color: RaftarColors.navy,
+                color: RaftarColors.textPrimary,
               ),
             ),
             const SizedBox(height: 2),
             Text(
               title,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 10,
                 color: RaftarColors.textSecondary,
               ),
@@ -842,7 +927,7 @@ class _SettingsTile extends StatelessWidget {
                 color: (iconColor ?? RaftarColors.navy).withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(8),
               ),
-              child: Icon(icon, color: iconColor ?? RaftarColors.navy, size: 18),
+              child: Icon(icon, color: iconColor ?? RaftarColors.textPrimary, size: 18),
             ),
             const SizedBox(width: RaftarSpacing.md),
             Expanded(
@@ -851,17 +936,17 @@ class _SettingsTile extends StatelessWidget {
                 children: [
                   Text(
                     title,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w600,
-                      color: RaftarColors.navy,
+                      color: RaftarColors.textPrimary,
                     ),
                   ),
                   if (subtitle != null) ...[
                     const SizedBox(height: 2),
                     Text(
                       subtitle!,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12,
                         color: RaftarColors.textSecondary,
                       ),
@@ -872,7 +957,7 @@ class _SettingsTile extends StatelessWidget {
                 ],
               ),
             ),
-            trailing ?? const Icon(Icons.chevron_right_rounded, size: 20, color: RaftarColors.border),
+            trailing ?? Icon(Icons.chevron_right_rounded, size: 20, color: RaftarColors.border),
           ],
         ),
       ),

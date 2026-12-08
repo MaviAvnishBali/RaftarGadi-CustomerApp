@@ -139,7 +139,7 @@ class VehicleSelectScreen extends ConsumerWidget {
                       children: [
                         Text(
                           'Pickup: ${draft.pickup?.title ?? 'Pickup Location'}',
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.bold,
                             color: RaftarColors.textPrimary,
@@ -148,7 +148,7 @@ class VehicleSelectScreen extends ConsumerWidget {
                           overflow: TextOverflow.ellipsis,
                         ),
                         const SizedBox(height: 2),
-                        const Text(
+                        Text(
                           'Geofence Search: 10 km → 15 km → 25 km',
                           style: TextStyle(
                             fontSize: 11,
@@ -278,7 +278,7 @@ class _VehicleTile extends StatelessWidget {
                 Expanded(
                   child: Text(
                     '◱ ${quote.vehicle.dimensions!}',
-                    style: const TextStyle(fontSize: 11, color: RaftarColors.textSecondary),
+                    style: TextStyle(fontSize: 11, color: RaftarColors.textSecondary),
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
@@ -295,14 +295,14 @@ class _VehicleTile extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                   decoration: BoxDecoration(
-                    color: Colors.green.shade50,
+                    color: RaftarColors.primaryContainer,
                     borderRadius: BorderRadius.circular(4),
-                    border: Border.all(color: Colors.green.shade300, width: 0.8),
+                    border: Border.all(color: RaftarColors.border, width: 0.8),
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(Icons.circle, color: Colors.green, size: 7),
+                      const Icon(Icons.circle, color: RaftarColors.primary, size: 7),
                       const SizedBox(width: 4),
                       Flexible(
                         child: Text(
@@ -310,7 +310,7 @@ class _VehicleTile extends StatelessWidget {
                           style: TextStyle(
                             fontSize: 10,
                             fontWeight: FontWeight.bold,
-                            color: Colors.green.shade800,
+                            color: RaftarColors.textPrimary,
                           ),
                           overflow: TextOverflow.ellipsis,
                         ),
@@ -326,7 +326,7 @@ class _VehicleTile extends StatelessWidget {
                   ),
                   child: Text(
                     '≤ ${quote.availability!.matchedRadiusKm} km',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 10,
                       fontWeight: FontWeight.w600,
                       color: RaftarColors.textSecondary,
@@ -342,14 +342,14 @@ class _VehicleTile extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                   decoration: BoxDecoration(
-                    color: Colors.grey.shade100,
+                    color: RaftarColors.surfaceMuted,
                     borderRadius: BorderRadius.circular(4),
-                    border: Border.all(color: Colors.grey.shade300, width: 0.8),
+                    border: Border.all(color: RaftarColors.border, width: 0.8),
                   ),
-                  child: const Row(
+                  child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(Icons.radio_button_unchecked, color: Colors.grey, size: 7),
+                      Icon(Icons.radio_button_unchecked, color: RaftarColors.textSecondary, size: 7),
                       SizedBox(width: 4),
                       Text(
                         'No drivers within 25 km',
@@ -381,7 +381,7 @@ class _VehicleTile extends StatelessWidget {
           if (quote.fare.surgeMultiplier > 1.0)
             Text(
               '⚡ ${quote.fare.surgeMultiplier}x surge',
-              style: const TextStyle(fontSize: 10, color: Colors.amber, fontWeight: FontWeight.w600),
+              style: const TextStyle(fontSize: 10, color: RaftarColors.warning, fontWeight: FontWeight.w600),
             ),
         ],
       ),

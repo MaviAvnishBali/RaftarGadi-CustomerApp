@@ -357,7 +357,7 @@ class _AddressSelectScreenState extends ConsumerState<AddressSelectScreen> {
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text(
-                    'Popular 1-Tap Routes (Delhi-NCR)',
+                    'Quick Routes (Delhi-NCR)',
                     style: Theme.of(context).textTheme.titleSmall?.copyWith(
                       fontWeight: FontWeight.bold,
                     ),
@@ -369,7 +369,6 @@ class _AddressSelectScreenState extends ConsumerState<AddressSelectScreen> {
             _buildRouteCard(
               context,
               title: 'Connaught Place ➔ DLF Cyber City',
-              subtitle: '14.5 km • Approx 35 mins',
               pickup: delhiNcrPresets[0],
               drop: delhiNcrPresets[2],
             ),
@@ -377,7 +376,6 @@ class _AddressSelectScreenState extends ConsumerState<AddressSelectScreen> {
             _buildRouteCard(
               context,
               title: 'Karol Bagh ➔ Noida Sector 18',
-              subtitle: '18.2 km • Approx 40 mins',
               pickup: delhiNcrPresets[1],
               drop: delhiNcrPresets[3],
             ),
@@ -385,7 +383,6 @@ class _AddressSelectScreenState extends ConsumerState<AddressSelectScreen> {
             _buildRouteCard(
               context,
               title: 'Nehru Place ➔ Saket District Centre',
-              subtitle: '6.4 km • Approx 15 mins',
               pickup: delhiNcrPresets[4],
               drop: delhiNcrPresets[5],
             ),
@@ -393,7 +390,6 @@ class _AddressSelectScreenState extends ConsumerState<AddressSelectScreen> {
             _buildRouteCard(
               context,
               title: 'Sector 49 ➔ DLF Cyber City (Gurugram)',
-              subtitle: '9.2 km • Approx 20 mins',
               pickup: delhiNcrPresets[6],
               drop: delhiNcrPresets[2],
             ),
@@ -417,7 +413,6 @@ class _AddressSelectScreenState extends ConsumerState<AddressSelectScreen> {
   Widget _buildRouteCard(
     BuildContext context, {
     required String title,
-    required String subtitle,
     required Address pickup,
     required Address drop,
   }) {
@@ -436,7 +431,7 @@ class _AddressSelectScreenState extends ConsumerState<AddressSelectScreen> {
       child: Container(
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: RaftarColors.surface,
           borderRadius: BorderRadius.circular(12),
           border: Border.all(color: RaftarColors.border),
         ),
@@ -459,14 +454,10 @@ class _AddressSelectScreenState extends ConsumerState<AddressSelectScreen> {
                     title,
                     style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
                   ),
-                  Text(
-                    subtitle,
-                    style: const TextStyle(fontSize: 11, color: RaftarColors.textSecondary),
-                  ),
                 ],
               ),
             ),
-            const Icon(Icons.arrow_forward_ios_rounded, size: 14, color: RaftarColors.textTertiary),
+            Icon(Icons.arrow_forward_ios_rounded, size: 14, color: RaftarColors.textTertiary),
           ],
         ),
       ),
@@ -519,7 +510,7 @@ class _AddressField extends StatelessWidget {
                     address!,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 11, color: RaftarColors.textSecondary),
+                    style: TextStyle(fontSize: 11, color: RaftarColors.textSecondary),
                   ),
                 ],
               ],
@@ -643,8 +634,8 @@ class _AddressSearchSheetState extends State<_AddressSearchSheet> {
   Widget build(BuildContext context) {
     return Container(
       height: MediaQuery.of(context).size.height * 0.85,
-      decoration: const BoxDecoration(
-        color: Colors.white,
+      decoration: BoxDecoration(
+        color: RaftarColors.surface,
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
       child: Column(
@@ -654,7 +645,7 @@ class _AddressSearchSheetState extends State<_AddressSearchSheet> {
             width: 40,
             height: 4,
             decoration: BoxDecoration(
-              color: Colors.grey.shade300,
+              color: RaftarColors.border,
               borderRadius: BorderRadius.circular(2),
             ),
           ),
@@ -702,7 +693,7 @@ class _AddressSearchSheetState extends State<_AddressSearchSheet> {
                           )
                         : null,
                 filled: true,
-                fillColor: const Color(0xFFF5F5F5),
+                fillColor: RaftarColors.surfaceMuted,
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
                   borderSide: BorderSide.none,
@@ -760,7 +751,7 @@ class _AddressSearchSheetState extends State<_AddressSearchSheet> {
                       _isLocating
                           ? 'Acquiring GPS fix & reverse geocoding...'
                           : 'Using device GPS',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 11,
                         color: RaftarColors.textSecondary,
                       ),
@@ -788,7 +779,7 @@ class _AddressSearchSheetState extends State<_AddressSearchSheet> {
                   for (final address in _searchResults) _buildTile(address, Icons.search_rounded),
                   const Divider(height: 24),
                 ],
-                const Text(
+                Text(
                   'Popular Delhi-NCR Hubs',
                   style: TextStyle(
                     fontWeight: FontWeight.bold,
@@ -801,7 +792,7 @@ class _AddressSearchSheetState extends State<_AddressSearchSheet> {
                   _buildTile(address, Icons.location_city_rounded),
                 if (widget.savedAddresses.isNotEmpty) ...[
                   const Divider(height: 24),
-                  const Text(
+                  Text(
                     'Saved Addresses',
                     style: TextStyle(
                       fontWeight: FontWeight.bold,
@@ -840,7 +831,7 @@ class _AddressSearchSheetState extends State<_AddressSearchSheet> {
         address.formattedAddress,
         maxLines: 2,
         overflow: TextOverflow.ellipsis,
-        style: const TextStyle(fontSize: 11, color: RaftarColors.textSecondary),
+        style: TextStyle(fontSize: 11, color: RaftarColors.textSecondary),
       ),
       onTap: () => Navigator.of(context).pop(address),
     );

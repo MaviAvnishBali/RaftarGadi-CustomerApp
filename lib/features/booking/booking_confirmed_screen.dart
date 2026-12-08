@@ -26,28 +26,28 @@ class BookingConfirmedScreen extends StatelessWidget {
                   Positioned(
                     top: 0,
                     left: 20,
-                    child: Container(width: 8, height: 8, decoration: const BoxDecoration(color: Color(0xFFEF4444), shape: BoxShape.circle)),
+                    child: Container(width: 8, height: 8, decoration: const BoxDecoration(color: RaftarColors.error, shape: BoxShape.circle)),
                   ),
                   Positioned(
                     top: 15,
                     right: 30,
-                    child: Container(width: 10, height: 10, decoration: const BoxDecoration(color: Color(0xFF3B82F6), shape: BoxShape.circle)),
+                    child: Container(width: 10, height: 10, decoration: const BoxDecoration(color: RaftarColors.primary, shape: BoxShape.circle)),
                   ),
                   Positioned(
                     bottom: 10,
                     left: 30,
-                    child: Container(width: 7, height: 7, decoration: const BoxDecoration(color: Color(0xFFF59E0B), shape: BoxShape.circle)),
+                    child: Container(width: 7, height: 7, decoration: const BoxDecoration(color: RaftarColors.warning, shape: BoxShape.circle)),
                   ),
                   Positioned(
                     bottom: 5,
                     right: 25,
-                    child: Container(width: 9, height: 9, decoration: const BoxDecoration(color: RaftarColors.green, shape: BoxShape.circle)),
+                    child: Container(width: 9, height: 9, decoration: const BoxDecoration(color: RaftarColors.primary, shape: BoxShape.circle)),
                   ),
                   Container(
                     width: 96,
                     height: 96,
                     decoration: const BoxDecoration(
-                      color: RaftarColors.green,
+                      color: RaftarColors.primary,
                       shape: BoxShape.circle,
                     ),
                     child: const Icon(
@@ -59,19 +59,19 @@ class BookingConfirmedScreen extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: RaftarSpacing.xxl),
-              const Text(
+              Text(
                 'Booking Confirmed!',
                 style: TextStyle(
                   fontSize: 24,
                   fontWeight: FontWeight.w800,
-                  color: RaftarColors.navy,
+                  color: RaftarColors.textPrimary,
                 ),
               ),
               const SizedBox(height: RaftarSpacing.sm),
               Text(
-                'Your booking ID is ${bookingId.length > 7 ? 'RG-1002' : bookingId}',
+                'You can follow it under your bookings.',
                 textAlign: TextAlign.center,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w500,
                   color: RaftarColors.textSecondary,
@@ -102,7 +102,7 @@ class BookingConfirmedScreen extends StatelessWidget {
                 height: 52,
                 child: TextButton(
                   style: TextButton.styleFrom(
-                    foregroundColor: RaftarColors.navy,
+                    foregroundColor: RaftarColors.textPrimary,
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                   ),
                   child: const Text(

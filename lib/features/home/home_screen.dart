@@ -1,7 +1,9 @@
 import 'dart:async';
 
 import 'package:customer_app/app/router/routes.dart';
+import 'package:customer_app/features/booking/address_select_screen.dart';
 import 'package:customer_app/features/booking/booking_draft_controller.dart';
+import 'package:customer_app/features/bookings/bookings_screen.dart';
 import 'package:design_system/design_system.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -15,6 +17,35 @@ final dynamicVehicleTypesProvider = FutureProvider<List<DynamicVehicleType>>((re
   final repo = ref.read(vehicleRepositoryProvider);
   final result = await repo.getActiveVehicleTypes();
   return result.fold((err) => <DynamicVehicleType>[], (types) => types);
+});
+
+/// Provider to fetch the user's live GPS location and reverse-geocode it for the Home header.
+final homeCurrentAddressProvider = FutureProvider<Address?>((ref) async {
+  try {
+    var permission = await Geolocator.checkPermission();
+    if (permission == LocationPermission.denied) {
+      permission = await Geolocator.requestPermission();
+    }
+    if (permission != LocationPermission.always &&
+        permission != LocationPermission.whileInUse) {
+      return null;
+    }
+    Position? pos;
+    try {
+      pos = await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(
+          accuracy: LocationAccuracy.medium,
+          timeLimit: Duration(seconds: 6),
+        ),
+      );
+    } catch (_) {
+      pos = await Geolocator.getLastKnownPosition();
+    }
+    if (pos == null) return null;
+    return await createAddressFromPosition(pos);
+  } catch (_) {
+    return null;
+  }
 });
 
 /// Provider for available vehicles in customer's area using Redis progressive geofencing (10km -> 15km -> 25km).
@@ -85,6 +116,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final draftPickup = ref.watch(bookingDraftControllerProvider).pickup;
+    final liveAddressAsync = ref.watch(homeCurrentAddressProvider);
+    final resolvedAddress = draftPickup ?? liveAddressAsync.value;
+    final locationTitle = resolvedAddress?.title ??
+        (liveAddressAsync.isLoading ? 'Detecting location...' : 'Select Location');
+    final locationSubtitle = resolvedAddress?.formattedAddress ??
+        (liveAddressAsync.isLoading
+            ? 'Getting your current GPS address'
+            : 'Tap to set your pickup location');
 
     return Scaffold(
       backgroundColor: RaftarColors.background,
@@ -107,7 +147,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 ),
                 child: const Icon(
                   Icons.location_on_rounded,
-                  color: RaftarColors.green,
+                  color: RaftarColors.primary,
                   size: 18,
                 ),
               ),
@@ -122,26 +162,26 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       children: [
                         Flexible(
                           child: Text(
-                            'Rourkela',
+                            locationTitle,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: Theme.of(context).textTheme.titleMedium?.copyWith(
                                   fontWeight: FontWeight.w800,
-                                  color: RaftarColors.navy,
+                                  color: RaftarColors.textPrimary,
                                   fontSize: 16,
                                 ),
                           ),
                         ),
                         const SizedBox(width: 2),
-                        const Icon(
+                        Icon(
                           Icons.keyboard_arrow_down_rounded,
-                          color: RaftarColors.navy,
+                          color: RaftarColors.textPrimary,
                           size: 18,
                         ),
                       ],
                     ),
                     Text(
-                      'Sector 6, Rourkela, Odisha',
+                      locationSubtitle,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
@@ -166,7 +206,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 border: Border.all(color: RaftarColors.border),
               ),
               child: IconButton(
-                icon: const Icon(Icons.notifications_none_rounded, color: RaftarColors.navy, size: 22),
+                icon: Icon(Icons.notifications_none_rounded, color: RaftarColors.textPrimary, size: 22),
                 tooltip: 'Notifications',
                 onPressed: () {
                   ScaffoldMessenger.of(context).showSnackBar(
@@ -180,6 +220,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       ),
       body: RefreshIndicator(
         onRefresh: () async {
+          ref.invalidate(homeCurrentAddressProvider);
           ref.invalidate(dynamicVehicleTypesProvider);
           ref.invalidate(availableVehiclesNearbyProvider);
           await ref.read(availableVehiclesNearbyProvider.future);
@@ -200,12 +241,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 gradient: const LinearGradient(
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
-                  colors: [Color(0xFF14234D), Color(0xFF1D3268), Color(0xFF101B3B)],
+                  colors: [RaftarColors.navy, RaftarColors.navyBorder, RaftarColors.navy],
                 ),
                 borderRadius: BorderRadius.circular(16),
                 boxShadow: [
                   BoxShadow(
-                    color: const Color(0xFF14234D).withValues(alpha: 0.25),
+                    color: RaftarColors.navy.withValues(alpha: 0.25),
                     blurRadius: 14,
                     offset: const Offset(0, 6),
                   ),
@@ -214,42 +255,44 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               child: Stack(
                 clipBehavior: Clip.none,
                 children: [
-                  Positioned(
-                    left: 18,
-                    top: 22,
-                    right: 140,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          'Fast. Safe. Reliable.',
-                          style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                                color: RaftarColors.white,
-                                fontWeight: FontWeight.w800,
-                                fontSize: 17,
-                                letterSpacing: 0.2,
-                              ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          'Your Goods, Our Priority',
-                          style: TextStyle(
-                            color: RaftarColors.white.withValues(alpha: 0.8),
-                            fontSize: 13,
-                            fontWeight: FontWeight.w500,
+                  Positioned.fill(
+                    child: Padding(
+                      padding: const EdgeInsets.only(left: 20, right: 148),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Fast. Safe. Reliable.',
+                            style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                                  color: RaftarColors.white,
+                                  fontWeight: FontWeight.w800,
+                                  fontSize: 17,
+                                  letterSpacing: 0.2,
+                                  height: 1.25,
+                                ),
                           ),
-                        ),
-                      ],
+                          const SizedBox(height: 6),
+                          Text(
+                            'Your Goods, Our Priority',
+                            style: TextStyle(
+                              color: RaftarColors.white.withValues(alpha: 0.85),
+                              fontSize: 13,
+                              fontWeight: FontWeight.w500,
+                              height: 1.3,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                   Positioned(
                     right: 8,
-                    bottom: 6,
+                    bottom: 8,
                     child: SizedBox(
-                      width: 140,
-                      height: 90,
-                      child: const RaftarHeroTruck(height: 90, isDark: true),
+                      width: 136,
+                      height: 92,
+                      child: const RaftarHeroTruck(height: 92, isDark: true),
                     ),
                   ),
                 ],
@@ -268,7 +311,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       height: 105,
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
-                        color: RaftarColors.white,
+                        color: RaftarColors.surface,
                         borderRadius: BorderRadius.circular(14),
                         border: Border.all(color: RaftarColors.border),
                         boxShadow: [
@@ -286,19 +329,19 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                           Container(
                             padding: const EdgeInsets.all(7),
                             decoration: BoxDecoration(
-                              color: const Color(0xFFE3F2FD),
+                              color: RaftarColors.primaryContainer,
                               borderRadius: BorderRadius.circular(10),
                             ),
                             child: const Icon(
                               Icons.local_shipping_rounded,
-                              color: Color(0xFF1E88E5),
+                              color: RaftarColors.primary,
                               size: 20,
                             ),
                           ),
-                          const Text(
+                          Text(
                             'Book a Vehicle\nInstantly',
                             style: TextStyle(
-                              color: RaftarColors.navy,
+                              color: RaftarColors.textPrimary,
                               fontWeight: FontWeight.w700,
                               fontSize: 13,
                               height: 1.25,
@@ -318,7 +361,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       height: 105,
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
-                        color: RaftarColors.white,
+                        color: RaftarColors.surface,
                         borderRadius: BorderRadius.circular(14),
                         border: Border.all(color: RaftarColors.border),
                         boxShadow: [
@@ -336,19 +379,19 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                           Container(
                             padding: const EdgeInsets.all(7),
                             decoration: BoxDecoration(
-                              color: const Color(0xFFE8F5E9),
+                              color: RaftarColors.primaryContainer,
                               borderRadius: BorderRadius.circular(10),
                             ),
-                            child: const Icon(
+                            child: Icon(
                               Icons.location_on_rounded,
-                              color: Color(0xFF2E7D32),
+                              color: RaftarColors.textPrimary,
                               size: 20,
                             ),
                           ),
-                          const Text(
+                          Text(
                             'Track Your\nOrder',
                             style: TextStyle(
-                              color: RaftarColors.navy,
+                              color: RaftarColors.textPrimary,
                               fontWeight: FontWeight.w700,
                               fontSize: 13,
                               height: 1.25,
@@ -363,119 +406,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             ),
             const SizedBox(height: RaftarSpacing.lg),
 
-            // 3. Recent Bookings Section matching Image 2
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  'Recent Bookings',
-                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w800,
-                        color: RaftarColors.navy,
-                        fontSize: 16,
-                      ),
-                ),
-                InkWell(
-                  onTap: () => context.push(Routes.bookings),
-                  child: const Row(
-                    children: [
-                      Text(
-                        'View All',
-                        style: TextStyle(
-                          color: RaftarColors.navy,
-                          fontWeight: FontWeight.w700,
-                          fontSize: 13,
-                        ),
-                      ),
-                      SizedBox(width: 2),
-                      Icon(Icons.arrow_forward_ios_rounded, size: 12, color: RaftarColors.navy),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: RaftarSpacing.sm),
-            InkWell(
-              borderRadius: BorderRadius.circular(14),
-              onTap: () => context.push('${Routes.tripTracking}?id=RG-1001'),
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                decoration: BoxDecoration(
-                  color: RaftarColors.white,
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: RaftarColors.border),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.03),
-                      blurRadius: 8,
-                      offset: const Offset(0, 3),
-                    ),
-                  ],
-                ),
-                child: Row(
-                  children: [
-                    Container(
-                      width: 44,
-                      height: 44,
-                      decoration: BoxDecoration(
-                        color: RaftarColors.surfaceMuted,
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: const Center(
-                        child: Icon(Icons.local_shipping_rounded, color: RaftarColors.navy, size: 24),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              const Text(
-                                'RG-1001',
-                                style: TextStyle(
-                                  fontWeight: FontWeight.w800,
-                                  color: RaftarColors.navy,
-                                  fontSize: 14,
-                                ),
-                              ),
-                              Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                                decoration: BoxDecoration(
-                                  color: const Color(0xFFE8F5E9),
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
-                                child: const Text(
-                                  'On the Way',
-                                  style: TextStyle(
-                                    color: Color(0xFF2E7D32),
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 4),
-                          const Text(
-                            'Pickup: 10 Oct, 2:30 PM',
-                            style: TextStyle(
-                              color: RaftarColors.textSecondary,
-                              fontSize: 12,
-                              fontWeight: FontWeight.w500,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(height: RaftarSpacing.xl),
-
             // 3. Select Vehicle Header with Radar Availability
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -486,7 +416,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     overflow: TextOverflow.ellipsis,
                     style: Theme.of(context).textTheme.titleMedium?.copyWith(
                           fontWeight: FontWeight.w800,
-                          color: RaftarColors.navy,
+                          color: RaftarColors.textPrimary,
                           fontSize: 16,
                         ),
                   ),
@@ -499,12 +429,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                         decoration: BoxDecoration(
                           color: res.totalAvailableDrivers > 0
-                              ? Colors.green.shade50
+                              ? RaftarColors.primaryContainer
                               : RaftarColors.surfaceMuted,
                           borderRadius: BorderRadius.circular(12),
                           border: Border.all(
                             color: res.totalAvailableDrivers > 0
-                                ? RaftarColors.green.withValues(alpha: 0.5)
+                                ? RaftarColors.primary.withValues(alpha: 0.5)
                                 : RaftarColors.border,
                           ),
                         ),
@@ -515,7 +445,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                               Icons.radar_rounded,
                               size: 13,
                               color: res.totalAvailableDrivers > 0
-                                  ? RaftarColors.green
+                                  ? RaftarColors.primary
                                   : RaftarColors.textSecondary,
                             ),
                             const SizedBox(width: 4),
@@ -527,14 +457,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                 fontSize: 11,
                                 fontWeight: FontWeight.w600,
                                 color: res.totalAvailableDrivers > 0
-                                    ? Colors.green.shade800
+                                    ? RaftarColors.textPrimary
                                     : RaftarColors.textSecondary,
                               ),
                             ),
                           ],
                         ),
                       ),
-                      loading: () => const Text('Scanning fleet…', style: TextStyle(fontSize: 11, color: RaftarColors.textSecondary)),
+                      loading: () => Text('Scanning fleet…', style: TextStyle(fontSize: 11, color: RaftarColors.textSecondary)),
                       error: (_, __) => const SizedBox.shrink(),
                     );
                   },
@@ -602,109 +532,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             ),
             const SizedBox(height: RaftarSpacing.xl),
 
-            // 5. Recent Bookings Section (matching Image 2)
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Expanded(
-                  child: Text(
-                    'Recent Bookings',
-                    overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w800,
-                          color: RaftarColors.navy,
-                          fontSize: 16,
-                        ),
-                  ),
-                ),
-                GestureDetector(
-                  onTap: () => context.push(Routes.bookings),
-                  child: const Text(
-                    'View All >',
-                    style: TextStyle(
-                      color: RaftarColors.green,
-                      fontWeight: FontWeight.w700,
-                      fontSize: 13,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: RaftarSpacing.sm),
-
-            // Recent Booking Card (matching Image 2)
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: RaftarColors.white,
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: RaftarColors.border),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.03),
-                    blurRadius: 6,
-                    offset: const Offset(0, 2),
-                  ),
-                ],
-              ),
-              child: Row(
-                children: [
-                  Container(
-                    width: 48,
-                    height: 48,
-                    decoration: BoxDecoration(
-                      color: RaftarColors.surfaceMuted,
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: const Icon(
-                      Icons.local_shipping_rounded,
-                      color: RaftarColors.navy,
-                      size: 26,
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text(
-                          'RG-1001',
-                          style: TextStyle(
-                            fontWeight: FontWeight.bold,
-                            fontSize: 14,
-                            color: RaftarColors.navy,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        const Text(
-                          'Pickup: 10 Oct, 2:30 PM',
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: RaftarColors.textSecondary,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: RaftarColors.primaryContainer,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: const Text(
-                      'On the Way',
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w700,
-                        color: RaftarColors.green,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: RaftarSpacing.xl),
+            // Latest real booking; hidden until the customer has one.
+            const _RecentBooking(),
 
             // 6. Signature Green "Book now" Button
             RaftarButton(
@@ -715,11 +544,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 if (types != null && types.isNotEmpty) {
                   final currentSelected = _selectedVehicleId ?? types.first.id;
                   final vehicle = types.firstWhere((v) => v.id == currentSelected, orElse: () => types.first);
-                  final base = _getVehicleBaseFare(vehicle);
                   ref.read(bookingDraftControllerProvider.notifier).chooseVehicle(
                     vehicle,
-                    FareEstimate(
-                      baseFare: base,
+                    // Placeholder until vehicle selection fetches the server quote.
+                    const FareEstimate(
+                      baseFare: 0,
                       distanceFare: 0,
                       timeFare: 0,
                       distanceKm: 0,
@@ -730,20 +559,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 context.push(Routes.bookingAddress);
               },
             ),
-            const SizedBox(height: RaftarSpacing.xxl),
+            const SizedBox(height: RaftarSpacing.xxl + RaftarSpacing.md),
           ],
         ),
       ),
     );
   }
-}
-
-double _getVehicleBaseFare(DynamicVehicleType v) {
-  if (v.maxWeightKg <= 30) return 25;
-  if (v.maxWeightKg <= 500) return 40;
-  if (v.maxWeightKg <= 1000) return 160;
-  if (v.maxWeightKg <= 1500) return 250;
-  return 500;
 }
 
 IconData _resolveVehicleIcon(String name) {
@@ -781,7 +602,6 @@ class _ModernVehicleTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final baseFare = _getVehicleBaseFare(vehicle);
     final icon = _resolveVehicleIcon(vehicle.name);
 
     return Card(
@@ -817,7 +637,7 @@ class _ModernVehicleTile extends StatelessWidget {
                 ),
                 child: Icon(
                   icon,
-                  color: isSelected ? RaftarColors.primary : RaftarColors.navy,
+                  color: isSelected ? RaftarColors.primary : RaftarColors.textPrimary,
                   size: 28,
                 ),
               ),
@@ -844,7 +664,7 @@ class _ModernVehicleTile extends StatelessWidget {
                           decoration: BoxDecoration(
                             color: isSelected
                                 ? RaftarColors.primary.withValues(alpha: 0.12)
-                                : Colors.grey.shade100,
+                                : RaftarColors.surfaceMuted,
                             borderRadius: BorderRadius.circular(4),
                           ),
                           child: Text(
@@ -863,7 +683,7 @@ class _ModernVehicleTile extends StatelessWidget {
                           Flexible(
                             child: Text(
                               '◱ ${vehicle.dimensions!}',
-                              style: const TextStyle(fontSize: 11, color: RaftarColors.textSecondary),
+                              style: TextStyle(fontSize: 11, color: RaftarColors.textSecondary),
                               overflow: TextOverflow.ellipsis,
                             ),
                           ),
@@ -880,18 +700,18 @@ class _ModernVehicleTile extends StatelessWidget {
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                             decoration: BoxDecoration(
-                              color: Colors.green.shade50,
+                              color: RaftarColors.primaryContainer,
                               borderRadius: BorderRadius.circular(4),
-                              border: Border.all(color: Colors.green.shade300, width: 0.8),
+                              border: Border.all(color: RaftarColors.border, width: 0.8),
                             ),
                             child: Text(
-                              '● ${availability!.availableCount} nearby • ~${availability!.estimatedEtaMinutes ?? 4} min',
+                              '● ${availability!.availableCount} nearby${availability!.estimatedEtaMinutes == null ? '' : ' • ~${availability!.estimatedEtaMinutes} min'}',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
                                 fontSize: 10,
                                 fontWeight: FontWeight.bold,
-                                color: Colors.green.shade800,
+                                color: RaftarColors.textPrimary,
                               ),
                             ),
                           ),
@@ -903,7 +723,7 @@ class _ModernVehicleTile extends StatelessWidget {
                             ),
                             child: Text(
                               '≤ ${availability!.matchedRadiusKm} km',
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 10,
                                 fontWeight: FontWeight.w600,
                                 color: RaftarColors.textSecondary,
@@ -917,11 +737,11 @@ class _ModernVehicleTile extends StatelessWidget {
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                         decoration: BoxDecoration(
-                          color: Colors.grey.shade100,
+                          color: RaftarColors.surfaceMuted,
                           borderRadius: BorderRadius.circular(4),
-                          border: Border.all(color: Colors.grey.shade300, width: 0.8),
+                          border: Border.all(color: RaftarColors.border, width: 0.8),
                         ),
-                        child: const Text(
+                        child: Text(
                           '○ No drivers',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -941,15 +761,6 @@ class _ModernVehicleTile extends StatelessWidget {
               Column(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
-                  Text(
-                    'from ₹${baseFare.toStringAsFixed(0)}',
-                    style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                          fontWeight: FontWeight.bold,
-                          color: RaftarColors.primary,
-                          fontSize: 14,
-                        ),
-                  ),
-                  const SizedBox(height: 4),
                   Icon(
                     isSelected
                         ? Icons.check_circle_rounded
@@ -963,6 +774,55 @@ class _ModernVehicleTile extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+class _RecentBooking extends ConsumerWidget {
+  const _RecentBooking();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final latest = ref.watch(bookingsProvider).value?.firstOrNull;
+    if (latest == null) return const SizedBox.shrink();
+    final date = latest.createdAt.toLocal();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text('Recent Booking', style: Theme.of(context).textTheme.titleMedium),
+            TextButton(
+              onPressed: () => context.push(Routes.bookings),
+              child: const Text('View All'),
+            ),
+          ],
+        ),
+        Card(
+          child: ListTile(
+            leading: const Icon(Icons.local_shipping_rounded),
+            title: Text(
+              latest.drop.formattedAddress,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+            subtitle: Text(
+              '${switch (latest.status) {
+                BookingStatus.draft => 'Draft',
+                BookingStatus.searching => 'Finding driver',
+                BookingStatus.driverAssigned => 'Driver assigned',
+                BookingStatus.arrivingPickup => 'Driver arriving',
+                BookingStatus.inTransit => 'In transit',
+                BookingStatus.completed => 'Completed',
+                BookingStatus.cancelled => 'Cancelled',
+              }} • ${date.day}/${date.month}/${date.year}',
+            ),
+            trailing: const Icon(Icons.chevron_right_rounded),
+            onTap: () => context.push('${Routes.tripTracking}?id=${latest.id}'),
+          ),
+        ),
+      ],
     );
   }
 }

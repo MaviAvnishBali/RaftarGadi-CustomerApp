@@ -31,7 +31,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
             .timeout(const Duration(seconds: 2), onTimeout: () {
               ref.read(sessionControllerProvider.notifier).setUnauthenticated();
             }),
-        Future<void>.delayed(const Duration(milliseconds: 1500)),
+        Future<void>.delayed(const Duration(milliseconds: 2000)),
       ]);
     } catch (_) {
       ref.read(sessionControllerProvider.notifier).setUnauthenticated();
@@ -47,50 +47,5 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: RaftarColors.navy,
-      body: SafeArea(
-        child: SizedBox.expand(
-          child: Column(
-            children: [
-              const Spacer(flex: 2),
-              // Brand Logo & Tagline
-              const RaftarLogo(
-                height: 110,
-                onNavyPanel: false,
-                showTagline: true,
-              ),
-              const Spacer(flex: 2),
-              // Delivery Fleet Truck Graphic
-              const Padding(
-                padding: EdgeInsets.symmetric(horizontal: RaftarSpacing.xl),
-                child: RaftarHeroTruck(height: 170, isDark: true),
-              ),
-              const Spacer(flex: 3),
-              // Green Loading Indicator matching design
-              const SizedBox(
-                height: 28,
-                width: 28,
-                child: CircularProgressIndicator(
-                  strokeWidth: 3.0,
-                  valueColor: AlwaysStoppedAnimation(RaftarColors.green),
-                ),
-              ),
-              const SizedBox(height: RaftarSpacing.md),
-              Text(
-                'Loading...',
-                style: RaftarTypography.textTheme.bodySmall?.copyWith(
-                  color: RaftarColors.white.withValues(alpha: 0.8),
-                  fontWeight: FontWeight.w600,
-                  letterSpacing: 0.5,
-                ),
-              ),
-              const SizedBox(height: RaftarSpacing.xxl),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => const RaftarSplash();
 }
